@@ -235,8 +235,25 @@ export default function CloudReminderCard({
   const [captchaToken, setCaptchaToken] = useState("");
   const [message, setMessage] = useState("");
   const [messageIsError, setMessageIsError] = useState(false);
+  const confirmedSettings = cloud.serverSettings ?? settings;
 
-  useEffect(() => setDraft(settings), [settings]);
+  useEffect(() => setDraft(confirmedSettings), [confirmedSettings]);
+
+  useEffect(() => {
+    if (!cloud.serverSettings) return;
+    if (
+      cloud.serverSettings.enabled === settings.enabled &&
+      cloud.serverSettings.startTime === settings.startTime &&
+      cloud.serverSettings.endTime === settings.endTime &&
+      cloud.serverSettings.intervalMinutes === settings.intervalMinutes
+    ) {
+      return;
+    }
+    dispatch({
+      type: "updateReminderSettings",
+      settings: cloud.serverSettings,
+    });
+  }, [cloud.serverSettings, dispatch, settings]);
 
   const handleCaptchaToken = useCallback((token: string) => {
     setCaptchaToken(token);
@@ -374,9 +391,11 @@ export default function CloudReminderCard({
             <input
               aria-label={t("reminder.toggleAria")}
               type="checkbox"
-              checked={settings.enabled}
+              checked={confirmedSettings.enabled}
               disabled={cloud.busy}
-              onChange={() => void (settings.enabled ? disable() : enable())}
+              onChange={() =>
+                void (confirmedSettings.enabled ? disable() : enable())
+              }
             />
             <span aria-hidden="true" />
           </label>
@@ -483,7 +502,7 @@ export default function CloudReminderCard({
           <div className="reminder-delivery-row">
             <div>
               <strong>{t("reminder.nextTime")}</strong>
-              <p>{nextReminderLabel(settings.enabled, cloud.nextReminderAt, language, locale)}</p>
+              <p>{nextReminderLabel(confirmedSettings.enabled, cloud.nextReminderAt, language, locale)}</p>
             </div>
             <button
               className="secondary-button"

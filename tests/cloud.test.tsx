@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defaultReminderSettings } from "../src/appState";
 import CloudReminderCard from "../src/CloudReminderCard";
@@ -27,6 +33,7 @@ function cloud(overrides: Partial<CloudReminders> = {}): CloudReminders {
     membershipRole: "member",
     notificationPermission: "default",
     subscriptionActive: false,
+    serverSettings: null,
     nextReminderAt: null,
     cloudCleanupPending: false,
     generatedInvite: null,
@@ -149,6 +156,88 @@ describe("cloud reminder helpers", () => {
 });
 
 describe("CloudReminderCard", () => {
+  it("以雲端開啟狀態覆蓋本機關閉狀態，並可真正關閉", async () => {
+    const dispatch = vi.fn();
+    const disableReminders = vi.fn().mockResolvedValue(undefined);
+    const serverSettings = {
+      enabled: true,
+      startTime: "08:00",
+      endTime: "22:00",
+      intervalMinutes: 90 as const,
+    };
+    render(
+      <CloudReminderCard
+        settings={defaultReminderSettings}
+        dispatch={dispatch}
+        cloud={cloud({
+          subscriptionActive: true,
+          serverSettings,
+          disableReminders,
+        })}
+        pwa={{
+          canInstall: false,
+          installMode: "none",
+          install: vi.fn(),
+          isInstalled: true,
+        }}
+      />,
+    );
+
+    const toggle = screen.getByRole("checkbox", {
+      name: "切換喝水提醒",
+    }) as HTMLInputElement;
+    expect(toggle.checked).toBe(true);
+    await waitFor(() =>
+      expect(dispatch).toHaveBeenCalledWith({
+        type: "updateReminderSettings",
+        settings: serverSettings,
+      }),
+    );
+    dispatch.mockClear();
+
+    fireEvent.click(toggle);
+
+    await waitFor(() =>
+      expect(disableReminders).toHaveBeenCalledWith({
+        ...serverSettings,
+        enabled: false,
+      }),
+    );
+    expect(dispatch).toHaveBeenCalledWith({
+      type: "updateReminderSettings",
+      settings: { ...serverSettings, enabled: false },
+    });
+  });
+
+  it("以雲端關閉狀態校正仍顯示開啟的本機設定", async () => {
+    const dispatch = vi.fn();
+    const serverSettings = { ...defaultReminderSettings, enabled: false };
+    render(
+      <CloudReminderCard
+        settings={{ ...defaultReminderSettings, enabled: true }}
+        dispatch={dispatch}
+        cloud={cloud({ subscriptionActive: true, serverSettings })}
+        pwa={{
+          canInstall: false,
+          installMode: "none",
+          install: vi.fn(),
+          isInstalled: true,
+        }}
+      />,
+    );
+
+    const toggle = screen.getByRole("checkbox", {
+      name: "切換喝水提醒",
+    }) as HTMLInputElement;
+    expect(toggle.checked).toBe(false);
+    await waitFor(() =>
+      expect(dispatch).toHaveBeenCalledWith({
+        type: "updateReminderSettings",
+        settings: serverSettings,
+      }),
+    );
+  });
+
   it("iPhone 尚未安裝時先顯示加入主畫面步驟", () => {
     render(
       <CloudReminderCard

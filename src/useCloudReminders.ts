@@ -10,6 +10,7 @@ import {
   currentNotificationPermission,
   hasPendingCloudCleanup,
   pushSubscriptionUsesVapidKey,
+  reminderSettingsFromCloud,
   reminderSettingsPayload,
   scheduleCloudCleanup,
   supportsWebPush,
@@ -73,6 +74,8 @@ export function useCloudReminders({
     currentNotificationPermission,
   );
   const [subscriptionActive, setSubscriptionActive] = useState(false);
+  const [serverSettings, setServerSettings] =
+    useState<ReminderSettings | null>(null);
   const [nextReminderAt, setNextReminderAt] = useState<string | null>(null);
   const [cloudCleanupPending, setCloudCleanupPending] = useState(
     hasPendingCloudCleanup,
@@ -105,6 +108,7 @@ export function useCloudReminders({
       if (!session) {
         setMembershipRole(null);
         setSubscriptionActive(false);
+        setServerSettings(null);
         setNextReminderAt(null);
         return;
       }
@@ -121,19 +125,34 @@ export function useCloudReminders({
       setMembershipRole(role);
       setNotificationPermission(currentNotificationPermission());
       setSubscriptionActive(false);
-      setNextReminderAt(null);
-      if (!role) return;
+      if (!role) {
+        setServerSettings(null);
+        setNextReminderAt(null);
+        return;
+      }
 
       const { data: preference, error: preferenceError } = await supabase
         .from("reminder_preferences")
-        .select("enabled, next_reminder_at")
+        .select(
+          "enabled, start_time, end_time, interval_minutes, next_reminder_at",
+        )
         .maybeSingle();
       if (preferenceError) throw preferenceError;
-      setNextReminderAt(
-        preference?.enabled && typeof preference.next_reminder_at === "string"
-          ? preference.next_reminder_at
-          : null,
-      );
+      if (!preference) {
+        setServerSettings(null);
+        setNextReminderAt(null);
+      } else {
+        const parsedSettings = reminderSettingsFromCloud(preference);
+        if (!parsedSettings) throw new Error("invalid_reminder_settings");
+        setServerSettings(parsedSettings);
+        setNextReminderAt(
+          parsedSettings.enabled &&
+            typeof preference.next_reminder_at === "string" &&
+            !Number.isNaN(new Date(preference.next_reminder_at).getTime())
+            ? preference.next_reminder_at
+            : null,
+        );
+      }
 
       const subscription = await browserSubscription();
       if (
@@ -273,8 +292,21 @@ export function useCloudReminders({
           ),
         );
       }
+      const parsedSettings = reminderSettingsFromCloud(data?.settings);
+      if (
+        !parsedSettings ||
+        parsedSettings.enabled !== settings.enabled ||
+        parsedSettings.startTime !== settings.startTime ||
+        parsedSettings.endTime !== settings.endTime ||
+        parsedSettings.intervalMinutes !== settings.intervalMinutes
+      ) {
+        throw new Error(t("cloud.syncFailed"));
+      }
+      setServerSettings(parsedSettings);
       setNextReminderAt(
-        settings.enabled && typeof data?.settings?.next_reminder_at === "string"
+        parsedSettings.enabled &&
+          typeof data.settings.next_reminder_at === "string" &&
+          !Number.isNaN(new Date(data.settings.next_reminder_at).getTime())
           ? data.settings.next_reminder_at
           : null,
       );
@@ -501,6 +533,7 @@ export function useCloudReminders({
       setCloudCleanupPending(false);
       setMembershipRole(null);
       setSubscriptionActive(false);
+      setServerSettings(null);
       setNextReminderAt(null);
       setGeneratedInvite(null);
     } catch {
@@ -561,6 +594,7 @@ export function useCloudReminders({
     membershipRole,
     notificationPermission,
     subscriptionActive,
+    serverSettings,
     nextReminderAt,
     cloudCleanupPending,
     generatedInvite,

@@ -28,6 +28,41 @@ export function reminderSettingsPayload(settings: ReminderSettings) {
   };
 }
 
+function normalizeCloudReminderTime(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const match = value.match(
+    /^((?:[01]\d|2[0-3])):(00|30)(?::00(?:\.0+)?)?$/,
+  );
+  return match ? `${match[1]}:${match[2]}` : null;
+}
+
+export function reminderSettingsFromCloud(
+  value: unknown,
+): ReminderSettings | null {
+  if (!value || typeof value !== "object") return null;
+  const row = value as Record<string, unknown>;
+  const startTime = normalizeCloudReminderTime(row.start_time);
+  const endTime = normalizeCloudReminderTime(row.end_time);
+  const intervalMinutes = row.interval_minutes;
+  if (
+    typeof row.enabled !== "boolean" ||
+    !startTime ||
+    !endTime ||
+    startTime >= endTime ||
+    (intervalMinutes !== 30 &&
+      intervalMinutes !== 60 &&
+      intervalMinutes !== 90)
+  ) {
+    return null;
+  }
+  return {
+    enabled: row.enabled,
+    startTime,
+    endTime,
+    intervalMinutes,
+  };
+}
+
 export function urlBase64ToUint8Array(value: string): Uint8Array<ArrayBuffer> {
   const padding = "=".repeat((4 - (value.length % 4)) % 4);
   const base64 = (value + padding).replace(/-/g, "+").replace(/_/g, "/");

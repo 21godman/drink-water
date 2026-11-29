@@ -6,8 +6,8 @@
 
 - 手機優先的首次設定、今日、七日歷史與設定介面。
 - `UserProfile`、`Container`、`DrinkRecord` 與 `ReminderSettings` 核心型別。
-- 集中式 reducer 與 IndexedDB 原子快照持久化。
-- 啟動 hydration、序列化寫入、格式驗證、失敗重試與清除資料流程。
+- 集中式 reducer 與 IndexedDB 原子操作持久化，支援多分頁共同記錄。
+- 啟動 hydration、操作佇列、分頁同步、格式驗證、保存失敗重試與清除資料流程。
 - 最近七個本地日曆日的自動保存期限。
 - 每筆紀錄的歷史目標快照與原生 CSS／SVG 七日趨勢圖。
 - Web App Manifest、安裝圖示與 production Service Worker。
@@ -18,7 +18,7 @@
 - 舊版 IndexedDB 快照缺少提醒欄位時的向後相容預設補值。
 - Supabase Anonymous Auth 裝置身分、一次性邀請碼與 owner bootstrap／recovery。
 - 成員、提醒偏好、Push Subscription 與通知 delivery 的 RLS 資料模型。
-- Turnstile 防濫用、Push Service Worker、Cron、測試通知與可重試 Edge Function 發送流程。
+- Turnstile 防濫用、Push Service Worker、Cron、測試通知與每時段只嘗試一次的 Edge Function 發送流程。
 
 不包含：
 
@@ -30,13 +30,17 @@
 
 `App.tsx` 透過持久化 hook 管理 reducer 與 IndexedDB：
 
-1. App 啟動時顯示載入狀態並開啟 `drink-water` version 1 資料庫。
-2. 讀取 `app-state/current`，驗證資料格式並移除七日範圍外的紀錄。
-3. 有設定時進入今日頁；沒有資料時進入首次設定。
-4. 使用者操作先立即更新 reducer，再將完整快照排入序列化寫入佇列。
-5. 每次寫入前再次清理過期紀錄，避免較舊的非同步操作覆蓋新狀態。
-6. 寫入失敗時保留目前畫面資料並提供重試，不用錯誤資料覆蓋 IndexedDB。
-7. 清除資料前先寫入不含身分或喝水內容的待雲端清理旗標；IndexedDB 清除成功後立即嘗試解除 Push Subscription 與匿名 session，離線或暫時失敗時於下次啟動或恢復網路後重試。
+1. App 啟動時顯示載入狀態並開啟 `drink-water` version 2 資料庫，沿用 `app-state` object store。
+2. 讀取 `app-state/current`，驗證並補齊舊格式，移除七日範圍外的紀錄。有設定時進入今日頁，否則進入首次設定。
+3. 使用者操作先立即顯示；待保存佇列保存的是 `AppAction`，不是整份畫面快照。
+4. `commitAppActions` 在同一個 IndexedDB readwrite transaction 內讀取最新狀態、套用操作並寫回。不同分頁由 IndexedDB 排隊，因此各分頁新增的紀錄不會互相覆蓋。
+5. 保存成功後取得 `{ state, revision, resetId }`，以最新保存狀態加上剩餘待存操作更新畫面。舊的非同步讀取結果不能蓋過較新的 revision。
+6. 寫入失敗時停止佇列、保留待存操作並提供重試。新增操作用固定 ID 去重；同筆修改以最後保存為準，修改已刪除的紀錄不會重新新增。
+7. `BroadcastChannel` 只通知資料版本變動，各分頁重新從 IndexedDB 讀取資料；回到前景或取得焦點也會重新讀取。不支援分頁通知時，原子保存仍然有效。
+8. 清除資料會以不含使用者資料的空值取代快照，增加 revision 並換一個隨機 resetId。清除前排隊的操作因 resetId 不同而被捨棄，不能復活舊資料。清除進行中暫停本分頁的新操作。
+9. 清除前仍會先保存待雲端清理旗標；本機清除成功後解除 Push Subscription 與匿名 session。離線或暫時失敗時，於下次啟動或恢復網路後重試雲端清理。這不等於重試發送通知。
+
+舊快照自動補上 `revision: 0`、`resetId: "legacy"`。資料庫升為 version 2，防止仍使用 version 1 的舊客戶端寫回整份快照。升級時若有舊頁面占用，先關閉其他舊分頁／PWA 視窗，再重新開啟新版；不要清除瀏覽器資料。
 
 喝水紀錄的 `goalMlAtTime` 保存建立當下的目標，同一天使用第一筆紀錄的目標判斷是否達標。舊版以 `isDemo` 標記的示範紀錄會在載入時移除，真實紀錄不受影響。
 
@@ -46,11 +50,11 @@
 
 `ReminderSettings` 與其他 App 設定一起保存在 IndexedDB 快照，預設為關閉、每天 `07:00–23:00`、每 60 分鐘。使用者可選擇 30、60 或 90 分鐘間隔；第一版只接受同一天內開始時間早於結束時間的時段。
 
-未設定雲端環境時，關閉提醒只會把本機 `enabled` 設為 `false`。雲端模式下，開啟提醒必須由使用者明確點擊，完成通知權限、Push Subscription 與伺服器設定同步；關閉時停止排程但保留 subscription，方便重新開啟。
+未設定雲端環境時，關閉提醒只會把本機 `enabled` 設為 `false`。雲端模式下，伺服器保存的提醒設定是唯一真實狀態；設定頁讀取完整設定後會校正 IndexedDB 與畫面，避免本機顯示關閉但伺服器仍排程。開啟提醒必須由使用者明確點擊，完成通知權限、Push Subscription 與伺服器設定同步；關閉時只有在伺服器確認後才更新本機，停止排程但保留 subscription，方便重新開啟。
 
 設定頁會讀取 `next_reminder_at` 顯示伺服器排好的下次通知時間。`test-reminder` 只接受已登入的 active member，且只會傳送到該使用者目前瀏覽器提供的有效 Push endpoint。
 
-既有 IndexedDB 仍維持 version 1。載入舊快照時，如果其他資料有效但缺少 `reminderSettings`，會自動補上預設值，不需要 object store migration。
+IndexedDB version 2 沿用原本的 object store。載入舊快照時，如果其他資料有效但缺少 `reminderSettings`，仍會自動補上預設值。
 
 ## PWA 資源與更新流程
 
@@ -92,7 +96,19 @@ Supabase 只處理 App 關閉後仍需運作的能力：匿名裝置身分、一
 
 第一位 owner 由 SQL Editor 呼叫 `private.bootstrap_owner_invite()` 取得一次性代碼。一般使用者完成 Turnstile 後建立匿名 Auth user，再透過 `redeem-invite` 原子兌換。只有 active owner 可呼叫 `create-invite`；owner 裝置遺失時由 SQL Editor 執行 recovery。
 
-Cron 每小時的第 0 與第 30 分鐘呼叫 `send-reminders`。開始與結束時間只能選整點或半點。資料庫先將到期時槽推進到下一個未來時間，再以 `(subscription_id, scheduled_for)` 去重 delivery；暫時錯誤最多重試三次，Push endpoint 回傳 404／410 時永久停用該 subscription。
+Cron 每小時的第 0 與第 30 分鐘呼叫 `send-reminders`。開始與結束時間只能選整點或半點。資料庫先將到期時槽推進到下一個未來時間，再以 `(subscription_id, scheduled_for)` 去重 delivery；每個時段最多嘗試送出一次，失敗或逾時就等下一個正常時段。Push endpoint 回傳 404／410 時永久停用該 subscription。
+
+領取時只接受尚未嘗試、未過期且提醒／成員／訂閱都有效的工作。超過原定時間兩分鐘的工作略過；已開始但超過五分鐘未完成的工作結束為失敗，永不重新領取。
+
+送出前呼叫 `begin_notification_delivery` 再次核對資格與兩分鐘期限，並原子設定 `send_started_at`；同一工作只能成功開始一次。關閉提醒或解除裝置時，同一資料庫 transaction 會取消尚未開始發送的工作。已開始向 Push Service 發送的那則無法收回。
+
+Web Push 設定 15 秒 socket timeout。發送結果與保存結果分開處理：推播成功但結果保存失敗，只記錄錯誤，不改記成推播失敗，也不重新發送。批次結果包含 `claimed`、`sent`、`failed`、`skipped` 與 `finishErrors`，`sent` 表示 Push Service 接受請求，不代表手機已顯示。
+
+## 測試與更新順序
+
+`npm run test` 包含 IndexedDB 多分頁操作測試、通知發送流程測試，以及 PGlite 記憶體 PostgreSQL 的 SQL 測試。PGlite 僅為開發依賴，不打包進 App；不需要 Docker，也不連線到正式 Supabase。SQL 測試直接讀取 migration 中的資料表、權限與提醒函式；Supabase 平台的 Auth 外殼以測試資料替代，Cron／網路服務與正式環境的多連線鎖定仍需部署後驗證。
+
+這輪交付程式與測試，不直接部署。日後更新雲端時，先暫停 `drink-water-send-reminders` 排程並等正在執行的舊 worker 結束，再套用新增 migration、部署 Edge Functions，最後恢復原本每半小時的排程。migration 會結束舊的 pending／processing 工作；新的 worker 依賴 `begin_notification_delivery`，必須在 migration 之後啟用。保留既有 migration 歷史，修正請新增 migration。
 
 ## 為什麼仍保持簡單
 

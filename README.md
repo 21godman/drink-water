@@ -41,6 +41,8 @@
 
 每筆紀錄會保存當時的每日目標，因此日後修改身高、體重或自訂目標，不會改變過去的達標判斷。
 
+通知每個時段最多嘗試送一次；失敗就跳過，等下一個正常提醒。
+
 ## 目前刻意不做什麼
 
 - 不提供 Email 帳號 UI、公開 membership 或跨裝置身分復原。
@@ -51,13 +53,13 @@
 ## 技術選擇
 
 - React 19＋TypeScript：畫面、型別與 reducer 狀態管理。
-- 原生 IndexedDB：本機資料保存與七日清理。
+- 原生 IndexedDB：多分頁共同保存、清除防護與七日清理。
 - Vite：本機開發與 production build。
 - Vite PWA＋Workbox：Manifest、Service Worker、離線資源預快取、版本更新與 Push 事件。
 - Supabase Auth／Postgres／Edge Functions／Cron：匿名裝置身分、一次性邀請碼與提醒排程。
 - Cloudflare Turnstile：匿名身分建立前的機器人防護。
 - 原生 CSS／SVG：響應式介面與七日趨勢圖。
-- Vitest＋Testing Library＋fake-indexeddb：資料規則、IndexedDB 與前端操作流程測試。
+- Vitest＋Testing Library＋fake-indexeddb＋PGlite：資料規則、多分頁操作、通知發送與 SQL 排程測試。
 - ESLint：程式碼檢查。
 
 ## 本機啟動
@@ -85,6 +87,8 @@ npm run lint
 npm run test
 npm run build
 ```
+
+SQL 測試在本機記憶體內執行，不需要 Docker，也不會連到正式資料庫。
 
 ## Supabase 雲端部署
 
@@ -129,7 +133,7 @@ src/
 ├── App.tsx                    App shell、載入與錯誤狀態
 ├── appState.ts               reducer、目標公式與日期工具
 ├── indexedDb.ts              IndexedDB、驗證與七日清理
-├── usePersistentAppState.ts  hydration 與序列化寫入佇列
+├── usePersistentAppState.ts  hydration、操作佇列與分頁同步
 ├── usePwaStatus.ts           安裝、離線與版本更新狀態
 ├── PwaStatusBanner.tsx       全域 PWA 與保存狀態提示
 ├── useCloudReminders.ts      雲端身分、訂閱核對與提醒操作

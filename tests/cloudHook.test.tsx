@@ -43,7 +43,16 @@ function installPushBrowser(subscription: PushSubscription) {
 function supabaseClient(
   disabledAt: string | null,
   nextReminderAt = "2026-08-29T05:30:00.000Z",
+  preference: Record<string, unknown> | null = {
+    enabled: true,
+    start_time: "07:00:00",
+    end_time: "23:00:00",
+    interval_minutes: 60,
+  },
 ) {
+  const storedPreference = preference
+    ? { ...preference, next_reminder_at: nextReminderAt }
+    : null;
   return {
     auth: {
       getSession: vi.fn().mockResolvedValue({
@@ -52,10 +61,30 @@ function supabaseClient(
       signOut: vi.fn().mockResolvedValue({ error: null }),
     },
     functions: {
-      invoke: vi.fn((name: string) => Promise.resolve({
-        data: name === "test-reminder" ? { sent: true } : {},
-        error: null,
-      })),
+      invoke: vi.fn((
+        name: string,
+        options?: { body?: Record<string, unknown> },
+      ): Promise<{ data: unknown; error: unknown }> => {
+        if (name === "test-reminder") {
+          return Promise.resolve({ data: { sent: true }, error: null });
+        }
+        if (name === "sync-reminder-settings") {
+          const body = options?.body ?? {};
+          return Promise.resolve({
+            data: {
+              settings: {
+                enabled: body.enabled,
+                start_time: body.startTime,
+                end_time: body.endTime,
+                interval_minutes: body.intervalMinutes,
+                next_reminder_at: body.enabled ? nextReminderAt : null,
+              },
+            },
+            error: null,
+          });
+        }
+        return Promise.resolve({ data: {}, error: null });
+      }),
     },
     from: vi.fn((table: string) => {
       if (table === "members") {
@@ -72,7 +101,7 @@ function supabaseClient(
         return {
           select: vi.fn(() => ({
             maybeSingle: vi.fn().mockResolvedValue({
-              data: { enabled: true, next_reminder_at: nextReminderAt },
+              data: storedPreference,
               error: null,
             }),
           })),
@@ -142,8 +171,94 @@ describe("useCloudReminders subscription reconciliation", () => {
       expect(result.current.nextReminderAt).toBe(
         "2026-08-29T05:30:00.000Z",
       );
+      expect(result.current.serverSettings).toEqual({
+        enabled: true,
+        startTime: "07:00",
+        endTime: "23:00",
+        intervalMinutes: 60,
+      });
     },
   );
+
+  it("雲端沒有提醒設定時維持 null，不把本機誤判成已同步", async () => {
+    supabaseMocks.getSupabaseClient.mockReturnValue(
+      supabaseClient(null, "2026-08-29T05:30:00.000Z", null),
+    );
+
+    const { result } = renderHook(() =>
+      useCloudReminders({ isInstalled: true, isOnline: true, language: "zh-TW" }),
+    );
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.serverSettings).toBeNull();
+    expect(result.current.nextReminderAt).toBeNull();
+  });
+
+  it("拒絕格式錯誤的雲端提醒設定", async () => {
+    supabaseMocks.getSupabaseClient.mockReturnValue(
+      supabaseClient(null, "2026-08-29T05:30:00.000Z", {
+        enabled: true,
+        start_time: "07:15:00",
+        end_time: "23:00:00",
+        interval_minutes: 60,
+      }),
+    );
+
+    const { result } = renderHook(() =>
+      useCloudReminders({ isInstalled: true, isOnline: true, language: "zh-TW" }),
+    );
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.error).toBe("暫時無法讀取雲端提醒狀態。");
+    expect(result.current.serverSettings).toBeNull();
+  });
+
+  it("關閉成功後以伺服器回傳確認狀態並清除下次提醒", async () => {
+    supabaseMocks.getSupabaseClient.mockReturnValue(supabaseClient(null));
+    const { result } = renderHook(() =>
+      useCloudReminders({ isInstalled: true, isOnline: true, language: "zh-TW" }),
+    );
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.disableReminders({
+        enabled: false,
+        startTime: "07:00",
+        endTime: "23:00",
+        intervalMinutes: 60,
+      });
+    });
+
+    expect(result.current.serverSettings?.enabled).toBe(false);
+    expect(result.current.nextReminderAt).toBeNull();
+  });
+
+  it("關閉同步失敗時保留最後確認的雲端狀態", async () => {
+    const client = supabaseClient(null);
+    supabaseMocks.getSupabaseClient.mockReturnValue(client);
+    const { result } = renderHook(() =>
+      useCloudReminders({ isInstalled: true, isOnline: true, language: "zh-TW" }),
+    );
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    client.functions.invoke.mockImplementationOnce(() => Promise.resolve({
+      data: null,
+      error: new Error("sync failed"),
+    }));
+
+    await expect(act(async () => {
+      await result.current.disableReminders({
+        enabled: false,
+        startTime: "07:00",
+        endTime: "23:00",
+        intervalMinutes: 60,
+      });
+    })).rejects.toThrow("無法同步提醒設定。");
+
+    expect(result.current.serverSettings?.enabled).toBe(true);
+    expect(result.current.nextReminderAt).toBe(
+      "2026-08-29T05:30:00.000Z",
+    );
+  });
 
   it("VAPID key 不一致時不把瀏覽器 subscription 視為 active", async () => {
     const client = supabaseClient(null);

@@ -3,19 +3,8 @@ import { handleCors } from "../_shared/cors.ts";
 import { errorResponse, jsonResponse } from "../_shared/http.ts";
 import { createAdminClient } from "../_shared/supabase.ts";
 import { safeErrorMessage } from "../_shared/validation.ts";
-import {
-  notificationMessage,
-  type NotificationLanguage,
-} from "../_shared/notification-copy.ts";
-
-type Delivery = {
-  delivery_id: number;
-  endpoint: string;
-  p256dh: string;
-  auth: string;
-  attempt_count: number;
-  language: NotificationLanguage;
-};
+import { notificationMessage } from "../_shared/notification-copy.ts";
+import { processDeliveries, type Delivery } from "../_shared/delivery-runner.ts";
 
 function requiredEnv(name: string): string {
   const value = Deno.env.get(name);
@@ -34,28 +23,6 @@ function constantTimeEqual(left: string, right: string): boolean {
       (leftBytes[index] ?? 0) ^ (rightBytes[index] ?? 0);
   }
   return difference === 0;
-}
-
-function webPushFailure(error: unknown): {
-  statusCode: number | null;
-  permanent: boolean;
-  message: string;
-} {
-  const candidate = error as {
-    statusCode?: unknown;
-    message?: unknown;
-    body?: unknown;
-  };
-  const statusCode =
-    typeof candidate?.statusCode === "number" ? candidate.statusCode : null;
-  return {
-    statusCode,
-    permanent: statusCode === 404 || statusCode === 410,
-    message:
-      typeof candidate?.message === "string"
-        ? candidate.message
-        : "web_push_failed",
-  };
 }
 
 Deno.serve(async (request) => {
@@ -85,68 +52,41 @@ Deno.serve(async (request) => {
     });
     if (error) throw error;
 
-    const deliveries = (data ?? []) as Delivery[];
-    let sent = 0;
-    let failed = 0;
-
-    for (const delivery of deliveries) {
-      try {
-        const message = notificationMessage(delivery.language);
-        await webpush.sendNotification(
-          {
-            endpoint: delivery.endpoint,
-            keys: {
-              p256dh: delivery.p256dh,
-              auth: delivery.auth,
-            },
-          },
-          JSON.stringify({
-            ...message,
-            url: "./",
-            tag: "drink-water-reminder",
-          }),
-          { TTL: 300, urgency: "normal" },
+    const summary = await processDeliveries((data ?? []) as Delivery[], {
+      begin: async (id) => {
+        const { data: allowed, error: beginError } = await admin.rpc(
+          "begin_notification_delivery", { starting_delivery_id: id },
         );
-        const { error: finishError } = await admin.rpc(
-          "finish_notification_delivery",
-          {
-            finished_delivery_id: delivery.delivery_id,
-            delivery_success: true,
-            delivery_permanent_failure: false,
-            delivery_response_status: 201,
-            delivery_error_message: null,
-          },
-        );
+        if (beginError) throw beginError;
+        return allowed === true;
+      },
+      send: (delivery) => webpush.sendNotification(
+        {
+          endpoint: delivery.endpoint,
+          keys: { p256dh: delivery.p256dh, auth: delivery.auth },
+        },
+        JSON.stringify({
+          ...notificationMessage(delivery.language),
+          url: "./",
+          tag: "drink-water-reminder",
+        }),
+        { TTL: 300, urgency: "normal", timeout: 15_000 },
+      ),
+      finish: async (id, result) => {
+        const { error: finishError } = await admin.rpc("finish_notification_delivery", {
+          finished_delivery_id: id,
+          delivery_success: result.success,
+          delivery_permanent_failure: result.permanent,
+          delivery_response_status: result.statusCode,
+          delivery_error_message: result.message,
+        });
         if (finishError) throw finishError;
-        sent += 1;
-      } catch (pushError) {
-        const failure = webPushFailure(pushError);
-        const { error: finishError } = await admin.rpc(
-          "finish_notification_delivery",
-          {
-            finished_delivery_id: delivery.delivery_id,
-            delivery_success: false,
-            delivery_permanent_failure: failure.permanent,
-            delivery_response_status: failure.statusCode,
-            delivery_error_message: failure.message,
-          },
-        );
-        if (finishError) {
-          console.error(
-            "failed to update delivery",
-            delivery.delivery_id,
-            finishError.message,
-          );
-        }
-        failed += 1;
-      }
-    }
-
-    return jsonResponse({
-      claimed: deliveries.length,
-      sent,
-      failed,
+      },
+      reportError: (id, finishError) => {
+        console.error("failed to update delivery", id, safeErrorMessage(finishError));
+      },
     });
+    return jsonResponse(summary);
   } catch (error) {
     console.error("send-reminders failed", safeErrorMessage(error));
     return errorResponse("server_error", "提醒排程執行失敗。", 500);

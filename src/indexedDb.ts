@@ -1,5 +1,6 @@
-import { defaultReminderSettings } from "./appState";
+import { appReducer, createId, defaultReminderSettings, initialState } from "./appState";
 import type {
+  AppAction,
   AppLanguage,
   AppState,
   Container,
@@ -17,7 +18,17 @@ const STATE_KEY = "current";
 type StoredState = {
   key: typeof STATE_KEY;
   value: unknown;
+  revision?: number;
+  resetId?: string;
 };
+
+export type AppSnapshot = {
+  state: AppState | null;
+  revision: number;
+  resetId: string;
+};
+
+export type PersistentAction = Exclude<AppAction, { type: "hydrate" | "reset" }>;
 
 type AppStateBase = Omit<AppState, "language" | "reminderSettings">;
 
@@ -147,83 +158,141 @@ export function pruneExpiredRecords(
   });
 }
 
-function waitForTransaction(transaction: IDBTransaction): Promise<void> {
-  return new Promise((resolve, reject) => {
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error ?? new Error("IndexedDB transaction failed"));
-    transaction.onabort = () => reject(transaction.error ?? new Error("IndexedDB transaction aborted"));
-  });
-}
-
 export function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
-
+    let blocked = false;
     request.onupgradeneeded = () => {
       const database = request.result;
       if (!database.objectStoreNames.contains(STORE_NAME)) {
         database.createObjectStore(STORE_NAME, { keyPath: "key" });
       }
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      const database = request.result;
+      database.onversionchange = () => database.close();
+      if (blocked) database.close();
+      else resolve(database);
+    };
     request.onerror = () => reject(request.error ?? new Error("無法開啟本機資料庫"));
-    request.onblocked = () => reject(new Error("本機資料庫正在被其他分頁使用"));
+    request.onblocked = () => {
+      blocked = true;
+      reject(new Error("請關閉其他舊版分頁，再重新載入 App"));
+    };
+  });
+}
+
+function metadata(stored: StoredState | undefined) {
+  const revision = stored?.revision;
+  return {
+    revision: typeof revision === "number" && Number.isSafeInteger(revision) && revision >= 0
+      ? revision : 0,
+    resetId: typeof stored?.resetId === "string" ? stored.resetId : "legacy",
+  };
+}
+
+function snapshotFromStored(stored: StoredState | undefined): AppSnapshot {
+  if (!stored || stored.value === null) return { state: null, ...metadata(stored) };
+  const state = normalizeAppState(stored.value);
+  if (!state) throw new Error("本機資料格式不正確");
+  return {
+    state: { ...state, records: pruneExpiredRecords(state.records) },
+    ...metadata(stored),
+  };
+}
+
+// Keep read/reduce/write in the same IndexedDB transaction. No network or
+// other asynchronous work may run inside the request success handler.
+async function updateSnapshot(
+  update: (stored: StoredState | undefined) => AppSnapshot,
+): Promise<AppSnapshot> {
+  const database = await openDatabase();
+  try {
+    return await new Promise<AppSnapshot>((resolve, reject) => {
+      const transaction = database.transaction(STORE_NAME, "readwrite");
+      const store = transaction.objectStore(STORE_NAME);
+      const request = store.get(STATE_KEY);
+      let result: AppSnapshot;
+      let failure: unknown;
+      transaction.oncomplete = () => resolve(result);
+      transaction.onerror = () => {
+        // Reject on abort, when rollback is complete and retry is safe.
+      };
+      transaction.onabort = () => reject(failure ?? transaction.error ?? new Error("無法保存本機資料"));
+      request.onsuccess = () => {
+        try {
+          const stored = request.result as StoredState | undefined;
+          result = update(stored);
+          const next: StoredState = {
+            key: STATE_KEY,
+            value: result.state,
+            revision: result.revision,
+            resetId: result.resetId,
+          };
+          if (JSON.stringify(stored) !== JSON.stringify(next)) store.put(next);
+        } catch (error) {
+          failure = error;
+          transaction.abort();
+        }
+      };
+    });
+  } finally {
+    database.close();
+  }
+}
+
+export function loadAppSnapshot(): Promise<AppSnapshot> {
+  return updateSnapshot((stored) => {
+    const snapshot = snapshotFromStored(stored);
+    // Persist pruning and legacy normalization without overwriting newer data.
+    if (stored && JSON.stringify(stored.value) !== JSON.stringify(snapshot.state)) {
+      snapshot.revision += 1;
+    }
+    return snapshot;
   });
 }
 
 export async function loadAppState(): Promise<AppState | null> {
-  const database = await openDatabase();
-  try {
-    const transaction = database.transaction(STORE_NAME, "readonly");
-    const transactionComplete = waitForTransaction(transaction);
-    const request = transaction.objectStore(STORE_NAME).get(STATE_KEY);
-    const result = await new Promise<StoredState | undefined>((resolve, reject) => {
-      request.onsuccess = () => resolve(request.result as StoredState | undefined);
-      request.onerror = () => reject(request.error ?? new Error("無法讀取本機資料"));
-    });
-    await transactionComplete;
-
-    if (!result) return null;
-    const normalizedState = normalizeAppState(result.value);
-    if (!normalizedState) {
-      throw new Error("本機資料格式不正確");
-    }
-
-    return {
-      ...normalizedState,
-      records: pruneExpiredRecords(normalizedState.records),
-    };
-  } finally {
-    database.close();
-  }
+  return (await loadAppSnapshot()).state;
 }
 
+export function commitAppActions(
+  actions: readonly PersistentAction[],
+  expectedResetId: string,
+): Promise<AppSnapshot> {
+  return updateSnapshot((stored) => {
+    const snapshot = snapshotFromStored(stored);
+    // A clear in another tab invalidates every operation from the old session.
+    if (snapshot.resetId !== expectedResetId) return snapshot;
+    const state = actions.reduce(appReducer, snapshot.state ?? initialState);
+    return {
+      ...snapshot,
+      state: { ...state, records: pruneExpiredRecords(state.records) },
+      revision: snapshot.revision + 1,
+    };
+  });
+}
+
+// Snapshot replacement is only for fixtures/import setup. Live UI writes must
+// use commitAppActions so a stale tab cannot overwrite another tab's changes.
 export async function saveAppState(state: AppState): Promise<void> {
-  const database = await openDatabase();
-  try {
-    const transaction = database.transaction(STORE_NAME, "readwrite");
-    const transactionComplete = waitForTransaction(transaction);
-    transaction.objectStore(STORE_NAME).put({
-      key: STATE_KEY,
-      value: {
-        ...state,
-        records: pruneExpiredRecords(state.records),
-      },
-    } satisfies StoredState);
-    await transactionComplete;
-  } finally {
-    database.close();
-  }
+  await updateSnapshot((stored) => ({
+    ...metadata(stored),
+    state: { ...state, records: pruneExpiredRecords(state.records) },
+    revision: metadata(stored).revision + 1,
+  }));
+}
+
+export function clearAppSnapshot(): Promise<AppSnapshot> {
+  // A tombstone keeps only counters and a random reset marker, no user data.
+  // It also permits clearing a malformed legacy snapshot.
+  return updateSnapshot((stored) => ({
+    state: null,
+    revision: metadata(stored).revision + 1,
+    resetId: createId("reset"),
+  }));
 }
 
 export async function clearAppState(): Promise<void> {
-  const database = await openDatabase();
-  try {
-    const transaction = database.transaction(STORE_NAME, "readwrite");
-    const transactionComplete = waitForTransaction(transaction);
-    transaction.objectStore(STORE_NAME).delete(STATE_KEY);
-    await transactionComplete;
-  } finally {
-    database.close();
-  }
+  await clearAppSnapshot();
 }

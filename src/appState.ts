@@ -68,6 +68,7 @@ export function createId(prefix: string): string {
 export function appReducer(state: AppState, action: AppAction): AppState {
   switch (action.type) {
     case "completeSetup":
+      if (state.isOnboarded) return state;
       return {
         ...state,
         isOnboarded: true,
@@ -75,6 +76,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         containers: [action.container],
       };
     case "addRecord":
+      if (state.records.some((record) => record.id === action.record.id)) return state;
       return { ...state, records: [...state.records, action.record] };
     case "updateRecord":
       return {
@@ -91,6 +93,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     case "updateProfile":
       return { ...state, profile: action.profile };
     case "addContainer":
+      if (state.containers.some((container) => container.id === action.container.id)) return state;
       return { ...state, containers: [...state.containers, action.container] };
     case "updateContainer":
       return {

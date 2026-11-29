@@ -156,6 +156,8 @@ select private.configure_reminder_cron(
 
 - Job name 是 `drink-water-send-reminders`。
 - Schedule 是每小時的第 0 與第 30 分鐘執行。
+- 每個時段最多嘗試發送一次；失敗、逾時或超過原定時間兩分鐘就略過，不補送。
+- 更新既有提醒服務時，請依 [架構文件的更新順序](architecture.md#測試與更新順序) 先暫停排程、更新資料庫與函式，再恢復排程。
 - 執行紀錄沒有持續失敗。
 
 ## 8. 設定前端環境
@@ -219,6 +221,8 @@ select * from private.bootstrap_owner_invite();
 
 將提醒時段調整為目前時間附近，等待下一個排程時槽，確認 App 關閉後仍能收到系統通知。
 
+再關閉目前裝置的提醒並重新開啟設定頁，確認開關維持關閉；`reminder_preferences.enabled` 為 `false`、`next_reminder_at` 為 `null`，且下一個 Cron 時槽不會為該身分建立新的 pending／processing delivery。
+
 iPhone／iPad 需要 iOS 16.4 以上，並從已加入主畫面的 PWA 開啟。通知權限必須由使用者點擊按鈕後授予。
 
 ## 11. Owner 裝置遺失時
@@ -231,4 +235,4 @@ select * from private.recover_owner_invite();
 
 這會撤銷舊 owner、關閉舊提醒與推播訂閱，並產生一組新的 24 小時 owner 邀請碼。
 
-App 內主動清除資料時，會先刪除 IndexedDB，再解除雲端 Push Subscription 與匿名 session；若當下離線，裝置會保存不含敏感資料的待清理旗標，並在下次啟動或恢復網路後自動重試。Owner 身分一旦解除仍無法從前端復原，需要執行上述 recovery。
+App 內主動清除資料時，會先清除 IndexedDB 的使用者資料（只保留版本與清除標記），再解除雲端 Push Subscription 與匿名 session；若當下離線，裝置會保存不含敏感資料的待清理旗標，並在下次啟動或恢復網路後自動重試。Owner 身分一旦解除仍無法從前端復原，需要執行上述 recovery。

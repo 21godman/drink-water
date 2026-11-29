@@ -14,6 +14,7 @@ export type CloudReminderState = {
   membershipRole: MembershipRole | null;
   notificationPermission: NotificationPermission | "unsupported";
   subscriptionActive: boolean;
+  serverSettings: ReminderSettings | null;
   nextReminderAt: string | null;
   cloudCleanupPending: boolean;
   generatedInvite: GeneratedInvite | null;
