@@ -1,4 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  CatDropLogo,
+  NavHistoryIcon,
+  NavSettingsIcon,
+  NavTodayIcon,
+} from "./CatIllustrations";
 import HistoryView from "./HistoryView";
 import { I18nProvider, useI18n } from "./i18n";
 import Onboarding from "./Onboarding";
@@ -30,10 +36,10 @@ function AppContent({
     clearLocalData,
   } = persistentState;
   const [view, setView] = useState<AppView>("today");
-  const navigation: Array<{ id: AppView; label: string; icon: string }> = [
-    { id: "today", label: t("nav.today"), icon: "⌂" },
-    { id: "history", label: t("nav.history"), icon: "▥" },
-    { id: "settings", label: t("nav.settings"), icon: "⌁" },
+  const navigation: Array<{ id: AppView; label: string; icon: ReactNode }> = [
+    { id: "today", label: t("nav.today"), icon: <NavTodayIcon /> },
+    { id: "history", label: t("nav.history"), icon: <NavHistoryIcon /> },
+    { id: "settings", label: t("nav.settings"), icon: <NavSettingsIcon /> },
   ];
 
   async function clearAllData() {
@@ -55,7 +61,7 @@ function AppContent({
   if (status === "loading") {
     return (
       <main className="startup-state" aria-live="polite">
-        <span className="startup-drop" aria-hidden="true">水</span>
+        <CatDropLogo size="lg" className="startup-cat-drop" />
         <p>{t("startup.loading")}</p>
       </main>
     );

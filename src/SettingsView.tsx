@@ -1,5 +1,13 @@
 import { useEffect, useState, type Dispatch, type FormEvent } from "react";
 import { createId, getDailyGoal } from "./appState";
+import {
+  ContainersIcon,
+  CuteVesselIcon,
+  DataBoxIcon,
+  InstallPhoneIcon,
+  LanguageIcon,
+  ProfileIcon,
+} from "./CatIllustrations";
 import CloudReminderCard from "./CloudReminderCard";
 import type { CloudReminders } from "./cloudTypes";
 import { languageOptions, useI18n } from "./i18n";
@@ -45,7 +53,7 @@ export function PwaInstallCard({
   return (
     <section className="settings-card install-card" aria-labelledby="install-title">
       <div className="settings-heading">
-        <span className="settings-icon" aria-hidden="true">⇩</span>
+        <span className="settings-icon" aria-hidden="true"><InstallPhoneIcon /></span>
         <div>
           <h2 id="install-title">{t("install.title")}</h2>
           <p>{t("install.subtitle")}</p>
@@ -189,7 +197,7 @@ export default function SettingsView({
       <header className="app-header"><div><p className="overline">{t("settings.eyebrow")}</p><h1>{t("settings.heading")}</h1></div></header>
 
       <section className="settings-card" aria-labelledby="profile-title">
-        <div className="settings-heading"><span className="settings-icon" aria-hidden="true">◎</span><div><h2 id="profile-title">{t("settings.profileTitle")}</h2><p>{t("settings.currentGoal", { amount: getDailyGoal(profile).toLocaleString(locale) })}</p></div></div>
+        <div className="settings-heading"><span className="settings-icon" aria-hidden="true"><ProfileIcon /></span><div><h2 id="profile-title">{t("settings.profileTitle")}</h2><p>{t("settings.currentGoal", { amount: getDailyGoal(profile).toLocaleString(locale) })}</p></div></div>
         <form onSubmit={saveProfile}>
           <div className="field-grid">
             <label className="field"><span>{t("onboarding.height")}</span><span className="input-with-unit"><input min="1" type="number" value={height} onChange={(event) => { setHeight(event.target.value); setProfileStatus(null); }} /><small>cm</small></span></label>
@@ -214,11 +222,11 @@ export default function SettingsView({
       />
 
       <section className="settings-card" aria-labelledby="containers-title">
-        <div className="settings-heading"><span className="settings-icon" aria-hidden="true">▱</span><div><h2 id="containers-title">{t("settings.containersTitle")}</h2><p>{t("settings.containersDescription")}</p></div><button className="small-add-button" type="button" onClick={() => setContainerDialog("new")}>{t("settings.add")}</button></div>
+        <div className="settings-heading"><span className="settings-icon" aria-hidden="true"><ContainersIcon /></span><div><h2 id="containers-title">{t("settings.containersTitle")}</h2><p>{t("settings.containersDescription")}</p></div><button className="small-add-button" type="button" onClick={() => setContainerDialog("new")}>{t("settings.add")}</button></div>
         <ul className="settings-container-list">
           {state.containers.map((container, index) => (
             <li key={container.id}>
-              <span className={`tiny-vessel vessel-${(index % 3) + 1}`} aria-hidden="true" />
+              <CuteVesselIcon variant={index % 4} size="sm" />
               <span><strong>{container.name}</strong><small>{container.volumeMl.toLocaleString(locale)} mL</small></span>
               <button className="text-button" type="button" onClick={() => setContainerDialog(container)} aria-label={t("settings.editContainerAria", { name: container.name })}>{t("settings.edit")}</button>
             </li>
@@ -227,7 +235,7 @@ export default function SettingsView({
       </section>
 
       <section className="settings-card language-card" aria-labelledby="language-title">
-        <div className="settings-heading"><span className="settings-icon" aria-hidden="true">文</span><div><h2 id="language-title">{t("settings.languageTitle")}</h2><p>{t("settings.languageDescription")}</p></div></div>
+        <div className="settings-heading"><span className="settings-icon" aria-hidden="true"><LanguageIcon /></span><div><h2 id="language-title">{t("settings.languageTitle")}</h2><p>{t("settings.languageDescription")}</p></div></div>
         <div className="segmented-control settings-segment language-options" aria-label={t("settings.languageAria")}>
           {languageOptions.map((option) => (
             <label className={state.language === option.value ? "selected" : ""} key={option.value}>
@@ -241,7 +249,7 @@ export default function SettingsView({
       <PwaInstallCard {...pwa} />
 
       <section className="settings-card data-card" aria-labelledby="local-data-title">
-        <div className="settings-heading"><span className="settings-icon" aria-hidden="true">▤</span><div><h2 id="local-data-title">{t("settings.localDataTitle")}</h2><p>{t("settings.localDataDescription")}</p></div></div>
+        <div className="settings-heading"><span className="settings-icon" aria-hidden="true"><DataBoxIcon /></span><div><h2 id="local-data-title">{t("settings.localDataTitle")}</h2><p>{t("settings.localDataDescription")}</p></div></div>
         <p className="data-note">
           {t("settings.localDataNote")}
         </p>

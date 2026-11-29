@@ -81,21 +81,41 @@ export default function HistoryView({ state }: HistoryViewProps) {
         </div>
 
         <div className="chart-scroll" role="img" aria-label={t("history.chartAria", { count: completedDays })}>
-          <svg className="history-chart seven-day-chart" viewBox="0 0 560 190" preserveAspectRatio="none">
-            <line className="target-line" x1="24" x2="536" y1={150 - (dailyGoal / maxValue) * chartHeight} y2={150 - (dailyGoal / maxValue) * chartHeight} />
+          <svg className="history-chart seven-day-chart" viewBox="0 0 560 196" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="history-bar-soft" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#BCECFD" />
+                <stop offset="100%" stopColor="#8AD9F6" />
+              </linearGradient>
+              <linearGradient id="history-bar-complete" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#7AD8F7" />
+                <stop offset="100%" stopColor="#2FA6D6" />
+              </linearGradient>
+            </defs>
+            <line className="target-line" x1="24" x2="536" y1={154 - (dailyGoal / maxValue) * chartHeight} y2={154 - (dailyGoal / maxValue) * chartHeight} />
             {days.map((day, index) => {
-              const barHeight = day.total ? Math.max((day.total / maxValue) * chartHeight, 3) : 2;
+              const barHeight = day.total ? Math.max((day.total / maxValue) * chartHeight, 6) : 4;
+              const barTop = 154 - barHeight;
+              const isComplete = day.total >= day.goal;
+              const centerX = 57 + index * 72;
               return (
                 <g key={day.key}>
                   <rect
-                    className={day.total >= day.goal ? "chart-bar complete" : "chart-bar"}
+                    className={isComplete ? "chart-bar complete" : "chart-bar"}
+                    fill={isComplete ? "url(#history-bar-complete)" : "url(#history-bar-soft)"}
                     x={42 + index * 72}
-                    y={150 - barHeight}
+                    y={barTop}
                     width="30"
                     height={barHeight}
-                    rx="10"
+                    rx="12"
                   />
-                  <text x={57 + index * 72} y="177" textAnchor="middle">
+                  {isComplete ? (
+                    <path
+                      className="chart-complete-star"
+                      d={`M${centerX} ${barTop - 16}L${centerX + 2.3} ${barTop - 11.2}L${centerX + 7.5} ${barTop - 10.4}L${centerX + 3.7} ${barTop - 6.7}L${centerX + 4.6} ${barTop - 1.5}L${centerX} ${barTop - 4}L${centerX - 4.6} ${barTop - 1.5}L${centerX - 3.7} ${barTop - 6.7}L${centerX - 7.5} ${barTop - 10.4}L${centerX - 2.3} ${barTop - 11.2}Z`}
+                    />
+                  ) : null}
+                  <text x={centerX} y="180" textAnchor="middle">
                     {index === 6 ? t("common.today") : compactDate.format(day.date)}
                   </text>
                 </g>

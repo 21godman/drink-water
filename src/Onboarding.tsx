@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { createId, getDailyGoal } from "./appState";
+import { CatDropLogo, OnboardingCatBanner } from "./CatIllustrations";
 import { useI18n } from "./i18n";
 import type { Container, UserProfile } from "./types";
 
@@ -77,7 +78,7 @@ export default function Onboarding({
 
       <section className="onboarding-card" aria-labelledby="onboarding-title">
         <div className="brand-lockup">
-          <span className="drop-logo" aria-hidden="true">水</span>
+          <CatDropLogo size="sm" />
           <span>drink water</span>
         </div>
 
@@ -88,8 +89,13 @@ export default function Onboarding({
         ) : null}
 
         <div className="onboarding-intro">
-          <p className="overline">{t("onboarding.eyebrow")}</p>
-          <h1 id="onboarding-title">{t("onboarding.titleLine1")}<br />{t("onboarding.titleLine2")}</h1>
+          <div className="onboarding-intro-top">
+            <div>
+              <p className="overline">{t("onboarding.eyebrow")}</p>
+              <h1 id="onboarding-title">{t("onboarding.titleLine1")}<br />{t("onboarding.titleLine2")}</h1>
+            </div>
+            <OnboardingCatBanner />
+          </div>
           <p>{t("onboarding.description")}</p>
         </div>
 

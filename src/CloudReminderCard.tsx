@@ -5,6 +5,7 @@ import {
   type Dispatch,
   type FormEvent,
 } from "react";
+import { ReminderBellIcon } from "./CatIllustrations";
 import type { CloudReminders } from "./cloudTypes";
 import { isCompleteInviteCode, normalizeInviteCode } from "./cloudUtils";
 import { translate, useI18n } from "./i18n";
@@ -163,7 +164,7 @@ function LocalReminderCard({
   return (
     <section className="settings-card reminder-card" aria-labelledby="reminder-title">
       <div className="settings-heading">
-        <span className="settings-icon" aria-hidden="true">◷</span>
+        <span className="settings-icon" aria-hidden="true"><ReminderBellIcon /></span>
         <div>
           <h2 id="reminder-title">{t("reminder.title")}</h2>
           <p>{settings.enabled ? t("reminder.enabledPreference") : t("reminder.off")}</p>
@@ -375,7 +376,7 @@ export default function CloudReminderCard({
   return (
     <section className="settings-card reminder-card" aria-labelledby="reminder-title">
       <div className="settings-heading">
-        <span className="settings-icon" aria-hidden="true">◷</span>
+        <span className="settings-icon" aria-hidden="true"><ReminderBellIcon /></span>
         <div>
           <h2 id="reminder-title">{t("reminder.title")}</h2>
           <p>
