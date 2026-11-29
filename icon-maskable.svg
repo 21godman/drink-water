@@ -1,24 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="貓咪水滴">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="水滴">
   <defs>
-    <linearGradient id="catWaterMaskable" x1="140" y1="90" x2="372" y2="430" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#AEE9FC"/>
-      <stop offset="55%" stop-color="#79D7F7"/>
+    <linearGradient id="pureWaterMaskable" x1="160" y1="88" x2="364" y2="438" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C8F2FF"/>
+      <stop offset="48%" stop-color="#6ED4F7"/>
       <stop offset="100%" stop-color="#2FA6D6"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" fill="#FFFBF4"/>
-  <path d="M168 206L138 112C134 99 149 89 160 97L224 140" fill="#79D7F7" stroke="#4A4440" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M344 206L374 112C378 99 363 89 352 97L288 140" fill="#79D7F7" stroke="#4A4440" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M172 175L156 128L200 152Z" fill="#FFA3B5"/>
-  <path d="M340 175L356 128L312 152Z" fill="#FFA3B5"/>
-  <path d="M256 102C200 176 136 240 136 326C136 394 190 444 256 444C322 444 376 394 376 326C376 240 312 176 256 102Z" fill="url(#catWaterMaskable)" stroke="#4A4440" stroke-width="18" stroke-linejoin="round"/>
-  <path d="M190 274C181 297 180 320 187 345" fill="none" stroke="#FFFFFF" stroke-width="20" stroke-linecap="round" opacity="0.72"/>
-  <circle cx="214" cy="312" r="15" fill="#4A4440"/>
-  <circle cx="298" cy="312" r="15" fill="#4A4440"/>
-  <circle cx="209" cy="307" r="5" fill="#FFFFFF"/>
-  <circle cx="293" cy="307" r="5" fill="#FFFFFF"/>
-  <ellipse cx="185" cy="338" rx="21" ry="12" fill="#FFA3B5" opacity="0.88"/>
-  <ellipse cx="327" cy="338" rx="21" ry="12" fill="#FFA3B5" opacity="0.88"/>
-  <path d="M234 338C240 348 250 348 256 339C262 348 272 348 278 338" fill="none" stroke="#4A4440" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
-  <polygon points="256,327 247,318 265,318" fill="#FF89A3"/>
+  <rect width="512" height="512" fill="#E8F7FE"/>
+  <path d="M256 96C200 176 140 242 140 324C140 390 192 436 256 436C320 436 372 390 372 324C372 242 312 176 256 96Z" fill="url(#pureWaterMaskable)" stroke="#2E94C4" stroke-width="18" stroke-linejoin="round"/>
+  <path d="M194 276C183 302 183 330 192 356" fill="none" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round" opacity="0.88"/>
+  <path d="M392 160L403 185L428 196L403 207L392 232L381 207L356 196L381 185Z" fill="#6ED4F7"/>
+  <circle cx="408" cy="272" r="16" fill="#9EE3FB"/>
+  <circle cx="116" cy="348" r="14" fill="#9EE3FB"/>
 </svg>
