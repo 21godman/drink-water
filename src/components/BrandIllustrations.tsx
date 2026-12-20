@@ -20,26 +20,24 @@ function assetUrl(relativePath: string): string {
 }
 
 /**
- * 對應 public/art/ 中的真正透明去背鯊魚貓插畫（貓福珊迪風格）。
- * 已產出 3 張獨立去背 PNG：cat-thirsty.png、cat-sipping.png、cat-drinking.png。
- * 待配額重置後可補產 happy / celebrating / settings 專屬姿勢並於此熱替換。
+ * 對應 public/art/ 中的 6 張獨立、真正透明去背鯊魚貓插畫（貓福珊迪風格）。
  */
 export const CAT_MOOD_IMAGE: Record<CatMood, string> = {
   thirsty: "art/cat-thirsty.png",
   sipping: "art/cat-sipping.png",
-  happy: "art/cat-drinking.png",
+  happy: "art/cat-happy.png",
   drinking: "art/cat-drinking.png",
-  celebrating: "art/cat-drinking.png",
+  celebrating: "art/cat-celebrating.png",
 };
 
 export const SCENE_IMAGE = {
   onboarding: "art/cat-sipping.png",
   empty: "art/cat-thirsty.png",
-  history: "art/cat-drinking.png",
-  settings: "art/cat-thirsty.png",
+  history: "art/cat-happy.png",
+  settings: "art/cat-settings.png",
 };
 
-/** 溫潤手繪風小貓耳水滴徽章 */
+/** 乾淨純粹的一般水滴徽章 */
 export function CatDropLogo({
   size = "md",
   className = "",
@@ -66,12 +64,12 @@ export function CatDropLogo({
           <linearGradient
             id={gradId}
             x1="20"
-            y1="14"
+            y1="12"
             x2="46"
             y2="54"
             gradientUnits="userSpaceOnUse"
           >
-            <stop offset="0%" stopColor="#CBEAF7" />
+            <stop offset="0%" stopColor="#C8E9F7" />
             <stop offset="52%" stopColor={WATER_MID} />
             <stop offset="100%" stopColor={WATER_DEEP} />
           </linearGradient>
@@ -86,34 +84,22 @@ export function CatDropLogo({
           stroke="#DFD2BE"
           strokeWidth="2.2"
         />
-        {/* 小貓耳水滴輪廓 */}
         <path
-          d="M21 25L18.5 14L27.2 19.6C28.8 19.2 30.4 19 32 19C33.6 19 35.2 19.2 36.8 19.6L45.5 14L43 25C45.3 28.2 46.5 32.1 46.5 36.6C46.5 45.6 40 52 32 52C24 52 17.5 45.6 17.5 36.6C17.5 32.1 18.7 28.2 21 25Z"
+          d="M32 13C25 22.8 18 30.8 18 40.2C18 48 24.2 53.5 32 53.5C39.8 53.5 46 48 46 40.2C46 30.8 39 22.8 32 13Z"
           fill={`url(#${gradId})`}
           stroke={INK}
           strokeWidth="2.2"
           strokeLinejoin="round"
         />
-        <path d="M21.4 22.8L20.3 17.5L24.8 20.5" fill="#F6C2C7" />
-        <path d="M42.6 22.8L43.7 17.5L39.2 20.5" fill="#F6C2C7" />
-        {/* 溫柔貓臉與反光 */}
-        <circle cx="27.2" cy="35.5" r="2" fill={INK} />
-        <circle cx="36.8" cy="35.5" r="2" fill={INK} />
         <path
-          d="M29.4 39.2C30.4 40.3 31.3 40.3 32 39.4C32.7 40.3 33.6 40.3 34.6 39.2"
-          stroke={INK}
-          strokeWidth="1.9"
-          strokeLinecap="round"
-        />
-        <ellipse cx="23.2" cy="39.2" rx="2.2" ry="1.3" fill="#F5B2B8" opacity="0.72" />
-        <ellipse cx="40.8" cy="39.2" rx="2.2" ry="1.3" fill="#F5B2B8" opacity="0.72" />
-        <path
-          d="M23.6 29.2C22.4 31.2 22.2 33 22.4 34.4"
+          d="M24.6 34.8C23.3 38 23.4 41.2 24.5 44.2"
           stroke="#FFFDF8"
-          strokeWidth="2.4"
+          strokeWidth="3"
           strokeLinecap="round"
-          opacity="0.82"
+          opacity="0.88"
         />
+        <circle cx="48.5" cy="21" r="2.6" fill="#E6B344" opacity="0.86" />
+        <circle cx="51" cy="31" r="1.8" fill={WATER_MID} opacity="0.85" />
       </svg>
     </span>
   );
