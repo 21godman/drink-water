@@ -1,4 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { computeAquariumStats } from "./aquarium";
+import { NavAquariumIcon } from "./components/AquariumIllustrations";
 import {
   CatDropLogo,
   NavHistoryIcon,
@@ -12,6 +14,7 @@ import type { AppView } from "./types";
 import { useCloudReminders } from "./useCloudReminders";
 import { usePersistentAppState } from "./usePersistentAppState";
 import { usePwaStatus } from "./usePwaStatus";
+import AquariumView from "./views/AquariumView";
 import HistoryView from "./views/HistoryView";
 import OnboardingView from "./views/OnboardingView";
 import SettingsView from "./views/SettingsView";
@@ -38,8 +41,20 @@ function AppContent({
     clearLocalData,
   } = persistentState;
   const [view, setView] = useState<AppView>("today");
-  const navigation: Array<{ id: AppView; label: string; icon: ReactNode }> = [
+  const aquariumStats = computeAquariumStats(state.aquarium, now);
+  const navigation: Array<{
+    id: AppView;
+    label: string;
+    icon: ReactNode;
+    hasDot?: boolean;
+  }> = [
     { id: "today", label: t("nav.today"), icon: <NavTodayIcon /> },
+    {
+      id: "aquarium",
+      label: t("nav.aquarium"),
+      icon: <NavAquariumIcon />,
+      hasDot: aquariumStats.hasNewUnlock,
+    },
     { id: "history", label: t("nav.history"), icon: <NavHistoryIcon /> },
     { id: "settings", label: t("nav.settings"), icon: <NavSettingsIcon /> },
   ];
@@ -126,7 +141,15 @@ function AppContent({
       />
       <main className="app-content">
         {view === "today" ? (
-          <TodayView state={state} dispatch={dispatch} now={now} />
+          <TodayView
+            state={state}
+            dispatch={dispatch}
+            now={now}
+            onOpenAquarium={() => setView("aquarium")}
+          />
+        ) : null}
+        {view === "aquarium" ? (
+          <AquariumView state={state} dispatch={dispatch} now={now} />
         ) : null}
         {view === "history" ? (
           <HistoryView state={state} dispatch={dispatch} now={now} />
@@ -151,7 +174,10 @@ function AppContent({
             onClick={() => setView(item.id)}
             type="button"
           >
-            <span aria-hidden="true">{item.icon}</span>
+            <span className="nav-icon-wrap" aria-hidden="true">
+              {item.icon}
+              {item.hasDot ? <i className="nav-dot" /> : null}
+            </span>
             {item.label}
           </button>
         ))}

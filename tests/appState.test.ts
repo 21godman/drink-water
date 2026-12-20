@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { defaultAquariumState } from "../src/aquarium";
 import {
   appReducer,
   defaultReminderSettings,
@@ -60,6 +61,7 @@ describe("hydration state", () => {
       records: [],
       language: "th",
       reminderSettings: defaultReminderSettings,
+      aquarium: defaultAquariumState,
     };
 
     expect(appReducer(initialState, { type: "hydrate", state: saved })).toBe(saved);

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <!-- 海獺貓過渡手繪風 SVG：待配額重置後熱替換為水彩 PNG -->
+  <circle cx="70" cy="64" r="16" fill="#B68E6B" stroke="#4A3F38" stroke-width="4.5"/>
+  <circle cx="170" cy="64" r="16" fill="#B68E6B" stroke="#4A3F38" stroke-width="4.5"/>
+  <path d="M62 178C38 182 32 166 44 156C56 146 68 164 70 176Z" fill="#A67F5C" stroke="#4A3F38" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M60 124C60 72 86 48 120 48C154 48 180 72 180 124C180 178 158 206 120 206C82 206 60 178 60 124Z" fill="#C49D79" stroke="#4A3F38" stroke-width="4.5"/>
+  <circle cx="120" cy="116" r="40" fill="#F7EFE2" stroke="#4A3F38" stroke-width="3.5"/>
+  <ellipse cx="120" cy="176" rx="40" ry="26" fill="#F7EFE2"/>
+  <circle cx="104" cy="114" r="5" fill="#4A3F38"/>
+  <circle cx="136" cy="114" r="5" fill="#4A3F38"/>
+  <circle cx="105.5" cy="112.2" r="1.8" fill="#FFFDF8"/>
+  <circle cx="137.5" cy="112.2" r="1.8" fill="#FFFDF8"/>
+  <circle cx="120" cy="122" r="3" fill="#E8A2A8"/>
+  <path d="M114 126C117 129 120 127 120 124C120 127 123 129 126 126" stroke="#4A3F38" stroke-width="2.8" stroke-linecap="round"/>
+  <!-- 雙手抱著小粉貝殼 -->
+  <path d="M100 174C100 156 140 156 140 174C132 184 108 184 100 174Z" fill="#F5C9C8" stroke="#4A3F38" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M120 160V180M110 164L114 180M130 164L126 180" stroke="#C9898A" stroke-width="2.4" stroke-linecap="round"/>
+  <ellipse cx="92" cy="168" rx="13" ry="11" fill="#F7EFE2" stroke="#4A3F38" stroke-width="3.8"/>
+  <ellipse cx="148" cy="168" rx="13" ry="11" fill="#F7EFE2" stroke="#4A3F38" stroke-width="3.8"/>
+  <ellipse cx="88" cy="198" rx="17" ry="12" fill="#E6CCB0" stroke="#4A3F38" stroke-width="4"/>
+  <ellipse cx="152" cy="198" rx="17" ry="12" fill="#E6CCB0" stroke="#4A3F38" stroke-width="4"/>
+  <circle cx="88" cy="199" r="4.5" fill="#F0B6BC"/>
+  <circle cx="152" cy="199" r="4.5" fill="#F0B6BC"/>
+</svg>

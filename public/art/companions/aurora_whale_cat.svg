@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <!-- 極光藍鯨貓過渡手繪風 SVG：待配額重置後熱替換為水彩 PNG -->
+  <path d="M46 138C22 126 24 102 44 104C58 106 66 122 70 134Z" fill="#3D598A" stroke="#4A3F38" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M194 138C218 126 216 102 196 104C182 106 174 122 170 134Z" fill="#3D598A" stroke="#4A3F38" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M50 176C22 160 18 190 38 202C54 210 68 192 72 184Z" fill="#3D598A" stroke="#4A3F38" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M54 128C54 64 84 36 120 36C156 36 186 64 186 128C186 180 160 206 120 206C80 206 54 180 54 128Z" fill="#3E5C91" stroke="#4A3F38" stroke-width="4.5"/>
+  <!-- 頭頂星光極光光暈與金星 -->
+  <path d="M84 54C98 42 120 48 142 42" stroke="#7AE6D2" stroke-width="5" stroke-linecap="round" opacity="0.8"/>
+  <circle cx="92" cy="64" r="3.5" fill="#FBE192"/>
+  <circle cx="152" cy="60" r="3.5" fill="#FBE192"/>
+  <circle cx="120" cy="48" r="2.8" fill="#FBE192"/>
+  <circle cx="120" cy="118" r="39" fill="#E6EBF0" stroke="#4A3F38" stroke-width="3.5"/>
+  <ellipse cx="120" cy="176" rx="42" ry="26" fill="#DCE9F6"/>
+  <circle cx="105" cy="118" r="5" fill="#4A3F38"/>
+  <circle cx="135" cy="118" r="5" fill="#4A3F38"/>
+  <circle cx="106.5" cy="116.2" r="1.8" fill="#FFFDF8"/>
+  <circle cx="136.5" cy="116.2" r="1.8" fill="#FFFDF8"/>
+  <circle cx="120" cy="126" r="2.8" fill="#E8A2A8"/>
+  <path d="M114 130C117 133 120 131 120 128C120 131 123 133 126 130" stroke="#4A3F38" stroke-width="2.8" stroke-linecap="round"/>
+  <ellipse cx="90" cy="197" rx="17" ry="12" fill="#F0F3F6" stroke="#4A3F38" stroke-width="4"/>
+  <ellipse cx="150" cy="197" rx="17" ry="12" fill="#F0F3F6" stroke="#4A3F38" stroke-width="4"/>
+  <circle cx="90" cy="198" r="4.5" fill="#F0B6BC"/>
+  <circle cx="150" cy="198" r="4.5" fill="#F0B6BC"/>
+</svg>

@@ -1,8 +1,17 @@
+import {
+  AQUARIUM_COMPANIONS,
+  createAquariumStateFromRecords,
+  isAquariumZoneId,
+  isCompanionId,
+  isValidDateKey,
+  MAX_EQUIPPED_COMPANIONS,
+} from "./aquarium";
 import { appReducer, createId, defaultReminderSettings, initialState } from "./appState";
 import type {
   AppAction,
   AppLanguage,
   AppState,
+  AquariumState,
   Container,
   DrinkRecord,
   ReminderSettings,
@@ -30,7 +39,10 @@ export type AppSnapshot = {
 
 export type PersistentAction = Exclude<AppAction, { type: "hydrate" | "reset" }>;
 
-type AppStateBase = Omit<AppState, "language" | "reminderSettings">;
+type AppStateBase = Omit<
+  AppState,
+  "language" | "reminderSettings" | "aquarium"
+>;
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -98,6 +110,40 @@ function isAppLanguage(value: unknown): value is AppLanguage {
   return value === "en" || value === "zh-TW" || value === "th";
 }
 
+function isUniqueCompanionIdArray(value: unknown): value is string[] {
+  if (!Array.isArray(value)) return false;
+  const seen = new Set<string>();
+  for (const item of value) {
+    if (!isCompanionId(item) || seen.has(item)) return false;
+    seen.add(item);
+  }
+  return true;
+}
+
+export function isAquariumState(value: unknown): value is AquariumState {
+  if (!isObject(value)) return false;
+  if (!isObject(value.dailyProgress)) return false;
+  for (const [key, entry] of Object.entries(value.dailyProgress)) {
+    if (!isValidDateKey(key) || !isObject(entry)) return false;
+    if (
+      !isFinitePositiveNumber(entry.totalMl) ||
+      !isFinitePositiveNumber(entry.goalMl)
+    ) {
+      return false;
+    }
+  }
+  return (
+    isAquariumZoneId(value.activeZone) &&
+    isUniqueCompanionIdArray(value.equippedCompanionIds) &&
+    value.equippedCompanionIds.length <= MAX_EQUIPPED_COMPANIONS &&
+    isUniqueCompanionIdArray(value.dismissedCompanionIds) &&
+    typeof value.lastSeenUnlockedCount === "number" &&
+    Number.isInteger(value.lastSeenUnlockedCount) &&
+    value.lastSeenUnlockedCount >= 0 &&
+    value.lastSeenUnlockedCount <= AQUARIUM_COMPANIONS.length
+  );
+}
+
 function isAppStateBase(
   value: unknown,
 ): value is AppStateBase {
@@ -119,7 +165,9 @@ export function isAppState(value: unknown): value is AppState {
     "language" in value &&
     isAppLanguage(value.language) &&
     "reminderSettings" in value &&
-    isReminderSettings(value.reminderSettings)
+    isReminderSettings(value.reminderSettings) &&
+    "aquarium" in value &&
+    isAquariumState(value.aquarium)
   );
 }
 
@@ -130,16 +178,26 @@ function normalizeAppState(value: unknown): AppState | null {
     : defaultReminderSettings;
   if (!isReminderSettings(reminderSettings)) return null;
 
+  const cleanedRecords = value.records.filter((record) => !record.isDemo);
+  let aquarium: AquariumState;
+  if ("aquarium" in value) {
+    if (!isAquariumState(value.aquarium)) return null;
+    aquarium = value.aquarium;
+  } else {
+    aquarium = createAquariumStateFromRecords(cleanedRecords, value.profile);
+  }
+
   return {
     isOnboarded: value.isOnboarded,
     profile: value.profile,
     containers: value.containers,
-    records: value.records.filter((record) => !record.isDemo),
+    records: cleanedRecords,
     language:
       "language" in value && isAppLanguage(value.language)
         ? value.language
         : "zh-TW",
     reminderSettings,
+    aquarium,
   };
 }
 

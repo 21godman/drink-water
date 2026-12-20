@@ -6,6 +6,10 @@ import {
   type Dispatch,
 } from "react";
 import {
+  computeAquariumStats,
+  syncAquariumForDates,
+} from "../aquarium";
+import {
   createId,
   getDailyGoal,
   isSameLocalDay,
@@ -24,13 +28,14 @@ import HydrationHeroCard, {
 import QuickAddGrid from "../components/QuickAddGrid";
 import RecordDialog from "../components/RecordDialog";
 import UndoToast from "../components/UndoToast";
-import { useI18n } from "../i18n";
+import { useI18n, type TranslationKey } from "../i18n";
 import type { AppAction, AppState, DrinkRecord } from "../types";
 
 type TodayViewProps = {
   state: AppState;
   dispatch: Dispatch<AppAction>;
   now?: Date;
+  onOpenAquarium?: () => void;
 };
 
 function getTimeOfDay(date: Date): TimeOfDay {
@@ -40,38 +45,11 @@ function getTimeOfDay(date: Date): TimeOfDay {
   return "evening";
 }
 
-function computeStreak(state: AppState, now: Date): number {
-  const currentGoal = getDailyGoal(state.profile!);
-  const days = Array.from({ length: 7 }, (_, index) => {
-    const date = new Date(now);
-    date.setHours(12, 0, 0, 0);
-    date.setDate(now.getDate() - (6 - index));
-    const key = localDateKey(date);
-    const records = state.records
-      .filter((record) => localDateKey(new Date(record.consumedAt)) === key)
-      .sort(
-        (first, second) =>
-          new Date(first.consumedAt).getTime() -
-          new Date(second.consumedAt).getTime(),
-      );
-    return {
-      total: records.reduce((sum, record) => sum + record.amountMl, 0),
-      goal: records[0]?.goalMlAtTime ?? currentGoal,
-    };
-  });
-
-  let streak = 0;
-  for (let index = days.length - 1; index >= 0; index -= 1) {
-    if (days[index].total >= days[index].goal) streak += 1;
-    else if (days[index].total > 0 || index < days.length - 1) break;
-  }
-  return streak;
-}
-
 export default function TodayView({
   state,
   dispatch,
   now: externalNow,
+  onOpenAquarium,
 }: TodayViewProps) {
   const { locale, t } = useI18n();
   const now = externalNow ?? new Date();
@@ -90,11 +68,15 @@ export default function TodayView({
     containerName: string;
     amountMl: number;
   } | null>(null);
+  const [unlockedCompanionId, setUnlockedCompanionId] = useState<string | null>(
+    null,
+  );
 
   const drinkTimerRef = useRef<number | null>(null);
   const burstTimerRef = useRef<number | null>(null);
   const splashTimerRef = useRef<number | null>(null);
   const undoTimerRef = useRef<number | null>(null);
+  const unlockTimerRef = useRef<number | null>(null);
   const splashSeqRef = useRef(0);
 
   useEffect(() => {
@@ -103,6 +85,7 @@ export default function TodayView({
       if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current);
       if (splashTimerRef.current !== null) window.clearTimeout(splashTimerRef.current);
       if (undoTimerRef.current !== null) window.clearTimeout(undoTimerRef.current);
+      if (unlockTimerRef.current !== null) window.clearTimeout(unlockTimerRef.current);
     };
   }, []);
 
@@ -141,7 +124,11 @@ export default function TodayView({
   const percentage = Math.round((total / dailyGoal) * 100);
   const cappedPercentage = Math.min(percentage, 100);
   const remaining = Math.max(dailyGoal - total, 0);
-  const streak = useMemo(() => computeStreak(state, now), [state, todayKey]);
+  const aquariumStats = useMemo(
+    () => computeAquariumStats(state.aquarium, now),
+    [state.aquarium, todayKey],
+  );
+  const streak = aquariumStats.currentStreak;
   const timeOfDay = getTimeOfDay(now);
   const greetingKey =
     timeOfDay === "morning"
@@ -179,18 +166,31 @@ export default function TodayView({
     const nextTotal = total + volumeMl;
     const crossedGoal = total < dailyGoal && nextTotal >= dailyGoal;
     const id = createId("record");
+    const newRecord: DrinkRecord = {
+      id,
+      amountMl: volumeMl,
+      consumedAt: new Date().toISOString(),
+      containerId,
+      containerName,
+      isDemo: false,
+      goalMlAtTime: dailyGoal,
+    };
+
+    const beforeStats = computeAquariumStats(state.aquarium, now);
+    const nextAquarium = syncAquariumForDates(
+      state.aquarium,
+      [...state.records, newRecord],
+      state.profile,
+      [localDateKey(new Date(newRecord.consumedAt))],
+    );
+    const afterStats = computeAquariumStats(nextAquarium, now);
+    const newlyUnlocked = afterStats.unlockedCompanions.find(
+      (companion) => !beforeStats.unlockedCompanionIds.has(companion.id),
+    );
 
     dispatch({
       type: "addRecord",
-      record: {
-        id,
-        amountMl: volumeMl,
-        consumedAt: new Date().toISOString(),
-        containerId,
-        containerName,
-        isDemo: false,
-        goalMlAtTime: dailyGoal,
-      },
+      record: newRecord,
     });
 
     setJustDrank(true);
@@ -213,13 +213,24 @@ export default function TodayView({
       if (burstTimerRef.current !== null) window.clearTimeout(burstTimerRef.current);
       burstTimerRef.current = window.setTimeout(() => setCelebrateBurst(false), 1800);
     }
+
+    if (newlyUnlocked) {
+      setUnlockedCompanionId(newlyUnlocked.id);
+      if (unlockTimerRef.current !== null) window.clearTimeout(unlockTimerRef.current);
+      unlockTimerRef.current = window.setTimeout(
+        () => setUnlockedCompanionId(null),
+        5500,
+      );
+    }
   }
 
   function handleUndo() {
     if (!undoEntry) return;
     dispatch({ type: "deleteRecord", id: undoEntry.id });
     setUndoEntry(null);
+    setUnlockedCompanionId(null);
     if (undoTimerRef.current !== null) window.clearTimeout(undoTimerRef.current);
+    if (unlockTimerRef.current !== null) window.clearTimeout(unlockTimerRef.current);
   }
 
   return (
@@ -265,6 +276,31 @@ export default function TodayView({
         }
         progressAria={t("today.progressAria", { total, goal: dailyGoal })}
       />
+
+      {unlockedCompanionId ? (
+        <button
+          type="button"
+          className="unlock-banner"
+          onClick={() => {
+            setUnlockedCompanionId(null);
+            onOpenAquarium?.();
+          }}
+        >
+          <span className="unlock-banner-icon" aria-hidden="true">
+            ✦
+          </span>
+          <span className="unlock-banner-main">
+            <strong>
+              {t("today.unlockTitle", {
+                name: t(
+                  `aquarium.companion.${unlockedCompanionId}.name` as TranslationKey,
+                ),
+              })}
+            </strong>
+            <small>{t("today.unlockAction")}</small>
+          </span>
+        </button>
+      ) : null}
 
       <QuickAddGrid
         containers={state.containers}

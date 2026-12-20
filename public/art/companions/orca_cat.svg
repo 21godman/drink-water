@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <!-- 虎鯨貓過渡手繪風 SVG：待配額重置後熱替換為水彩 PNG -->
+  <path d="M120 34C108 16 124 12 134 38" fill="#3D4652" stroke="#4A3F38" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M52 136C30 128 24 110 38 104C52 98 62 118 66 130Z" fill="#3D4652" stroke="#4A3F38" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M188 136C210 128 216 110 202 104C188 98 178 118 174 130Z" fill="#3D4652" stroke="#4A3F38" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M58 174C38 178 30 198 46 202C58 204 66 190 70 182Z" fill="#3D4652" stroke="#4A3F38" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M62 128C62 72 88 38 120 38C152 38 178 72 178 128C178 178 158 204 120 204C82 204 62 178 62 128Z" fill="#3D4652" stroke="#4A3F38" stroke-width="4.5"/>
+  <ellipse cx="86" cy="76" rx="12" ry="7" transform="rotate(-24 86 76)" fill="#FFFDF8"/>
+  <ellipse cx="154" cy="76" rx="12" ry="7" transform="rotate(24 154 76)" fill="#FFFDF8"/>
+  <circle cx="120" cy="116" r="39" fill="#E6E1DA" stroke="#4A3F38" stroke-width="3.5"/>
+  <ellipse cx="120" cy="176" rx="40" ry="26" fill="#FFFDF8"/>
+  <path d="M104 82L108 98M120 79L120 97M136 82L132 98" stroke="#8C837A" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="105" cy="116" r="5" fill="#4A3F38"/>
+  <circle cx="135" cy="116" r="5" fill="#4A3F38"/>
+  <circle cx="106.5" cy="114.2" r="1.8" fill="#FFFDF8"/>
+  <circle cx="136.5" cy="114.2" r="1.8" fill="#FFFDF8"/>
+  <path d="M114 126C117 130 120 127 120 124C120 127 123 130 126 126" stroke="#4A3F38" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="120" cy="123" r="2.8" fill="#E8A2A8"/>
+  <ellipse cx="90" cy="196" rx="17" ry="13" fill="#FFFDF8" stroke="#4A3F38" stroke-width="4"/>
+  <ellipse cx="150" cy="196" rx="17" ry="13" fill="#FFFDF8" stroke="#4A3F38" stroke-width="4"/>
+  <circle cx="90" cy="198" r="4.5" fill="#F0B6BC"/>
+  <circle cx="150" cy="198" r="4.5" fill="#F0B6BC"/>
+</svg>

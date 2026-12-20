@@ -1,4 +1,5 @@
 import { useMemo, useState, type CSSProperties, type Dispatch } from "react";
+import { computeAquariumStats } from "../aquarium";
 import { getDailyGoal, localDateKey } from "../appState";
 import {
   HistoryCatBanner,
@@ -91,11 +92,11 @@ export default function HistoryView({
     ? Math.max(0, Math.min(targetRatio, 1))
     : 0.85;
 
-  let streak = 0;
-  for (let index = days.length - 1; index >= 0; index -= 1) {
-    if (days[index].total >= days[index].goal) streak += 1;
-    else if (days[index].total > 0 || index < days.length - 1) break;
-  }
+  const aquariumStats = useMemo(
+    () => computeAquariumStats(state.aquarium, now),
+    [state.aquarium, todayKey],
+  );
+  const streak = aquariumStats.currentStreak;
 
   const selectedDay =
     days.find((day) => day.key === selectedDayKey) ?? days[days.length - 1];

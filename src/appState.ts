@@ -1,3 +1,9 @@
+import {
+  computeAquariumStats,
+  defaultAquariumState,
+  MAX_EQUIPPED_COMPANIONS,
+  syncAquariumForDates,
+} from "./aquarium";
 import type {
   AppAction,
   AppState,
@@ -19,6 +25,7 @@ export const initialState: AppState = {
   records: [],
   language: "zh-TW",
   reminderSettings: defaultReminderSettings,
+  aquarium: defaultAquariumState,
 };
 
 export function getDailyGoal(profile: UserProfile): number {
@@ -75,21 +82,60 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         profile: action.profile,
         containers: [action.container],
       };
-    case "addRecord":
+    case "addRecord": {
       if (state.records.some((record) => record.id === action.record.id)) return state;
-      return { ...state, records: [...state.records, action.record] };
-    case "updateRecord":
+      const records = [...state.records, action.record];
+      const dateKey = localDateKey(new Date(action.record.consumedAt));
       return {
         ...state,
-        records: state.records.map((record) =>
-          record.id === action.record.id ? action.record : record,
+        records,
+        aquarium: syncAquariumForDates(
+          state.aquarium,
+          records,
+          state.profile,
+          [dateKey],
         ),
       };
-    case "deleteRecord":
+    }
+    case "updateRecord": {
+      const existing = state.records.find(
+        (record) => record.id === action.record.id,
+      );
+      if (!existing) return state;
+      const records = state.records.map((record) =>
+        record.id === action.record.id ? action.record : record,
+      );
+      const affectedKeys = [
+        localDateKey(new Date(existing.consumedAt)),
+        localDateKey(new Date(action.record.consumedAt)),
+      ];
       return {
         ...state,
-        records: state.records.filter((record) => record.id !== action.id),
+        records,
+        aquarium: syncAquariumForDates(
+          state.aquarium,
+          records,
+          state.profile,
+          affectedKeys,
+        ),
       };
+    }
+    case "deleteRecord": {
+      const existing = state.records.find((record) => record.id === action.id);
+      if (!existing) return state;
+      const records = state.records.filter((record) => record.id !== action.id);
+      const dateKey = localDateKey(new Date(existing.consumedAt));
+      return {
+        ...state,
+        records,
+        aquarium: syncAquariumForDates(
+          state.aquarium,
+          records,
+          state.profile,
+          [dateKey],
+        ),
+      };
+    }
     case "updateProfile":
       return { ...state, profile: action.profile };
     case "addContainer":
@@ -114,6 +160,60 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, language: action.language };
     case "updateReminderSettings":
       return { ...state, reminderSettings: action.settings };
+    case "selectAquariumZone": {
+      const stats = computeAquariumStats(state.aquarium);
+      if (!stats.unlockedZoneIds.has(action.zoneId)) return state;
+      return {
+        ...state,
+        aquarium: { ...state.aquarium, activeZone: action.zoneId },
+      };
+    }
+    case "toggleAquariumCompanion": {
+      const stats = computeAquariumStats(state.aquarium);
+      if (!stats.unlockedCompanionIds.has(action.companionId)) return state;
+      const equipped = state.aquarium.equippedCompanionIds;
+      const dismissed = state.aquarium.dismissedCompanionIds;
+      if (equipped.includes(action.companionId)) {
+        return {
+          ...state,
+          aquarium: {
+            ...state.aquarium,
+            equippedCompanionIds: equipped.filter(
+              (id) => id !== action.companionId,
+            ),
+            dismissedCompanionIds: dismissed.includes(action.companionId)
+              ? dismissed
+              : [...dismissed, action.companionId],
+          },
+        };
+      }
+      if (equipped.length >= MAX_EQUIPPED_COMPANIONS) return state;
+      return {
+        ...state,
+        aquarium: {
+          ...state.aquarium,
+          equippedCompanionIds: [...equipped, action.companionId],
+          dismissedCompanionIds: dismissed.filter(
+            (id) => id !== action.companionId,
+          ),
+        },
+      };
+    }
+    case "markAquariumSeen": {
+      const stats = computeAquariumStats(state.aquarium);
+      if (
+        state.aquarium.lastSeenUnlockedCount === stats.unlockedCompanions.length
+      ) {
+        return state;
+      }
+      return {
+        ...state,
+        aquarium: {
+          ...state.aquarium,
+          lastSeenUnlockedCount: stats.unlockedCompanions.length,
+        },
+      };
+    }
     case "hydrate":
       return action.state;
     case "reset":

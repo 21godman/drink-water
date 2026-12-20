@@ -34,6 +34,25 @@ export type ReminderSettings = {
   intervalMinutes: ReminderIntervalMinutes;
 };
 
+export type AquariumZoneId =
+  | "sunlit_shallows"
+  | "pastel_coral"
+  | "emerald_kelp"
+  | "aurora_abyss";
+
+export type DailyAquariumLog = {
+  totalMl: number;
+  goalMl: number;
+};
+
+export type AquariumState = {
+  dailyProgress: Record<string, DailyAquariumLog>;
+  activeZone: AquariumZoneId;
+  equippedCompanionIds: string[];
+  dismissedCompanionIds: string[];
+  lastSeenUnlockedCount: number;
+};
+
 export type AppState = {
   isOnboarded: boolean;
   profile: UserProfile | null;
@@ -41,6 +60,7 @@ export type AppState = {
   records: DrinkRecord[];
   language: AppLanguage;
   reminderSettings: ReminderSettings;
+  aquarium: AquariumState;
 };
 
 export type AppAction =
@@ -58,7 +78,10 @@ export type AppAction =
   | { type: "deleteContainer"; id: string }
   | { type: "setLanguage"; language: AppLanguage }
   | { type: "updateReminderSettings"; settings: ReminderSettings }
+  | { type: "selectAquariumZone"; zoneId: AquariumZoneId }
+  | { type: "toggleAquariumCompanion"; companionId: string }
+  | { type: "markAquariumSeen" }
   | { type: "hydrate"; state: AppState }
   | { type: "reset" };
 
-export type AppView = "today" | "history" | "settings";
+export type AppView = "today" | "aquarium" | "history" | "settings";

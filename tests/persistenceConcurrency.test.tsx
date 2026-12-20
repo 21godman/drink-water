@@ -1,6 +1,7 @@
 import { IDBFactory } from "fake-indexeddb";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { defaultAquariumState } from "../src/aquarium";
 import { defaultReminderSettings } from "../src/appState";
 import * as storage from "../src/indexedDb";
 import { usePersistentAppState } from "../src/usePersistentAppState";
@@ -11,6 +12,7 @@ const fixture: AppState = {
   profile: { heightCm: 170, weightKg: 65, goalMode: "formula", customGoalMl: null },
   containers: [{ id: "cup", name: "杯子", volumeMl: 250 }],
   records: [], language: "zh-TW", reminderSettings: defaultReminderSettings,
+  aquarium: defaultAquariumState,
 };
 const record = (id: string, amountMl = 250): DrinkRecord => ({
   id, amountMl, consumedAt: new Date().toISOString(), containerId: "cup",

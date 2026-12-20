@@ -8,6 +8,7 @@ import {
   pruneExpiredRecords,
   saveAppState,
 } from "../src/indexedDb";
+import { defaultAquariumState } from "../src/aquarium";
 import { defaultReminderSettings } from "../src/appState";
 import type { AppState, DrinkRecord } from "../src/types";
 
@@ -23,6 +24,7 @@ const savedState: AppState = {
   records: [],
   language: "zh-TW",
   reminderSettings: defaultReminderSettings,
+  aquarium: defaultAquariumState,
 };
 
 function record(id: string, consumedAt: string): DrinkRecord {
@@ -142,6 +144,132 @@ describe("IndexedDB persistence", () => {
         },
       }),
     ).toBe(false);
+  });
+
+  it("載入缺少 aquarium 的舊版 v2 快照時，自動回溯計算 7 天內達標紀錄與初始夥伴（2 天僅解鎖 1 隻，3 天解鎖 2 隻）", async () => {
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+    const twoDaysAgo = new Date(today);
+    twoDaysAgo.setDate(today.getDate() - 2);
+    const threeDaysAgo = new Date(today);
+    threeDaysAgo.setDate(today.getDate() - 3);
+
+    const twoDayLegacy: Record<string, unknown> = {
+      ...savedState,
+      records: [
+        { ...record("r2", yesterday.toISOString()), amountMl: 2400 },
+        { ...record("r3", twoDaysAgo.toISOString()), amountMl: 2350 },
+      ],
+    };
+    delete twoDayLegacy.aquarium;
+
+    const database = await openDatabase();
+    const tx1 = database.transaction("app-state", "readwrite");
+    tx1.objectStore("app-state").put({ key: "current", value: twoDayLegacy });
+    await new Promise<void>((resolve) => {
+      tx1.oncomplete = () => resolve();
+    });
+    const loadedTwo = await loadAppState();
+    expect(loadedTwo?.aquarium.equippedCompanionIds).toEqual(["clownfish_cat"]);
+
+    const legacyState: Record<string, unknown> = {
+      ...savedState,
+      records: [
+        // 今天未達標 (1000 / 2350)
+        { ...record("r1", today.toISOString()), amountMl: 1000 },
+        // 前三天達標
+        { ...record("r2", yesterday.toISOString()), amountMl: 2400 },
+        { ...record("r3", twoDaysAgo.toISOString()), amountMl: 2350 },
+        { ...record("r4", threeDaysAgo.toISOString()), amountMl: 2500 },
+      ],
+    };
+    delete legacyState.aquarium;
+
+    const transaction = database.transaction("app-state", "readwrite");
+    transaction.objectStore("app-state").put({
+      key: "current",
+      value: legacyState,
+    });
+    await new Promise<void>((resolve) => {
+      transaction.oncomplete = () => resolve();
+    });
+    database.close();
+
+    const loaded = await loadAppState();
+    expect(loaded).not.toBeNull();
+    expect(loaded?.aquarium.equippedCompanionIds).toEqual([
+      "clownfish_cat",
+      "turtle_cat",
+    ]);
+    expect(loaded?.aquarium.lastSeenUnlockedCount).toBe(0);
+    expect(Object.keys(loaded?.aquarium.dailyProgress ?? {})).toHaveLength(4);
+  });
+
+  it("拒絕格式不合法的 aquarium 狀態（非法海域、超過 4 隻裝備、無效日期 key）", () => {
+    expect(
+      isAppState({
+        ...savedState,
+        aquarium: {
+          ...defaultAquariumState,
+          activeZone: "invalid_zone",
+        },
+      }),
+    ).toBe(false);
+
+    expect(
+      isAppState({
+        ...savedState,
+        aquarium: {
+          ...defaultAquariumState,
+          equippedCompanionIds: [
+            "clownfish_cat",
+            "turtle_cat",
+            "octopus_cat",
+            "orca_cat",
+            "otter_cat",
+          ],
+        },
+      }),
+    ).toBe(false);
+
+    expect(
+      isAppState({
+        ...savedState,
+        aquarium: {
+          ...defaultAquariumState,
+          dailyProgress: {
+            "2026-99-99": { totalMl: 2000, goalMl: 2000 },
+          },
+        },
+      }),
+    ).toBe(false);
+  });
+
+  it("過期紀錄被清除後，aquarium.dailyProgress 與已解鎖角色仍永久留存", async () => {
+    const expired = new Date();
+    expired.setDate(expired.getDate() - 10);
+    const expiredKey = `${expired.getFullYear()}-${String(expired.getMonth() + 1).padStart(2, "0")}-${String(expired.getDate()).padStart(2, "0")}`;
+
+    await saveAppState({
+      ...savedState,
+      records: [record("expired", expired.toISOString())],
+      aquarium: {
+        ...defaultAquariumState,
+        dailyProgress: {
+          [expiredKey]: { totalMl: 2400, goalMl: 2350 },
+        },
+        equippedCompanionIds: ["clownfish_cat"],
+      },
+    });
+
+    const loaded = await loadAppState();
+    expect(loaded?.records).toEqual([]);
+    expect(loaded?.aquarium.dailyProgress[expiredKey]).toEqual({
+      totalMl: 2400,
+      goalMl: 2350,
+    });
+    expect(loaded?.aquarium.equippedCompanionIds).toEqual(["clownfish_cat"]);
   });
 });
 
