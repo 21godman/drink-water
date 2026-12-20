@@ -18,8 +18,8 @@ export default defineConfig({
         start_url: base,
         scope: base,
         display: "standalone",
-        background_color: "#fff8ee",
-        theme_color: "#fffbf4",
+        background_color: "#faf5eb",
+        theme_color: "#faf5eb",
         categories: ["health", "lifestyle"],
         icons: [
           {

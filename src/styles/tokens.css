@@ -1,0 +1,66 @@
+:root {
+  /* 和紙表面色票 */
+  --paper-outer: #f1e8d8;
+  --paper-page: #faf5eb;
+  --paper-card: #fffdf8;
+  --paper-tint: #f4ecdd;
+  --paper-soft: #f7f1e5;
+
+  /* 水彩天青色票 */
+  --water-deep: #1f6f94;
+  --water-primary: #3495bc;
+  --water-mid: #74c6e2;
+  --water-soft: #c8e9f7;
+  --water-wash: #e7f5fb;
+  --water-mist: rgba(116, 198, 226, 0.24);
+
+  /* 繪本點綴色票 */
+  --terracotta: #d67f4a;
+  --apricot-wash: #fbe9d7;
+  --sage: #559272;
+  --sage-wash: #e6f3eb;
+  --sun-gold: #e6b344;
+  --gold-wash: #fcf2d6;
+  --danger: #c75750;
+  --danger-wash: #fdeceb;
+
+  /* 茶墨文字與細線 */
+  --ink: #3a302a;
+  --ink-soft: #5f5249;
+  --ink-muted: #86776b;
+  --hairline: rgba(118, 95, 74, 0.14);
+  --hairline-strong: rgba(118, 95, 74, 0.24);
+
+  /* 字體系統：Nunito（英數圓潤）＋ Noto Sans TC（完整繁中）＋ Noto Sans Thai（同家族泰文） */
+  --font-sans: "Nunito", "Noto Sans TC", "Noto Sans Thai", "PingFang TC",
+    "Noto Sans", "Thonburi", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Nunito", "Noto Sans TC", "Noto Sans Thai", "PingFang TC",
+    system-ui, sans-serif;
+
+  /* 字階系統（確保行動裝置良好可讀性） */
+  --text-xs: 0.78rem;
+  --text-sm: 0.875rem;
+  --text-base: 0.96rem;
+  --text-lg: 1.15rem;
+  --text-xl: 1.45rem;
+  --text-hero: clamp(2.4rem, 9vw, 3.05rem);
+
+  /* 圓角與陰影 */
+  --radius-sm: 14px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
+  --radius-xl: 34px;
+  --radius-pill: 999px;
+
+  --shadow-paper: 0 10px 26px rgba(105, 80, 56, 0.065),
+    0 2px 6px rgba(105, 80, 56, 0.04);
+  --shadow-card: 0 16px 38px rgba(105, 80, 56, 0.085),
+    0 2px 8px rgba(105, 80, 56, 0.04);
+  --shadow-float: 0 16px 40px rgba(78, 59, 41, 0.16),
+    0 4px 12px rgba(78, 59, 41, 0.07);
+  --shadow-water: 0 12px 28px rgba(31, 111, 148, 0.22);
+
+  /* 動效曲線 */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}

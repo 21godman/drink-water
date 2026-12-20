@@ -1,15 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="水滴">
   <defs>
-    <linearGradient id="pureWaterMaskable" x1="160" y1="88" x2="364" y2="438" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#C8F2FF"/>
-      <stop offset="48%" stop-color="#6ED4F7"/>
-      <stop offset="100%" stop-color="#2FA6D6"/>
+    <radialGradient id="maskableHalo" cx="50%" cy="48%" r="46%">
+      <stop offset="0%" stop-color="#E4F3FA"/>
+      <stop offset="68%" stop-color="#F6EFE2"/>
+      <stop offset="100%" stop-color="#FAF5EB"/>
+    </radialGradient>
+    <linearGradient id="maskableDrop" x1="168" y1="98" x2="356" y2="424" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C8E9F7"/>
+      <stop offset="52%" stop-color="#74C6E2"/>
+      <stop offset="100%" stop-color="#3495BC"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" fill="#E8F7FE"/>
-  <path d="M256 96C200 176 140 242 140 324C140 390 192 436 256 436C320 436 372 390 372 324C372 242 312 176 256 96Z" fill="url(#pureWaterMaskable)" stroke="#2E94C4" stroke-width="18" stroke-linejoin="round"/>
-  <path d="M194 276C183 302 183 330 192 356" fill="none" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round" opacity="0.88"/>
-  <path d="M392 160L403 185L428 196L403 207L392 232L381 207L356 196L381 185Z" fill="#6ED4F7"/>
-  <circle cx="408" cy="272" r="16" fill="#9EE3FB"/>
-  <circle cx="116" cy="348" r="14" fill="#9EE3FB"/>
+  <rect width="512" height="512" fill="url(#maskableHalo)"/>
+  <path d="M256 108C204 182 150 246 150 324C150 384 198 428 256 428C314 428 362 384 362 324C362 246 308 182 256 108Z" fill="url(#maskableDrop)" stroke="#4A3F38" stroke-width="15" stroke-linejoin="round"/>
+  <path d="M198 282C188 306 188 332 197 356" fill="none" stroke="#FFFDF8" stroke-width="20" stroke-linecap="round" opacity="0.88"/>
+  <circle cx="386" cy="176" r="20" fill="#E6B344" opacity="0.86"/>
+  <circle cx="404" cy="256" r="14" fill="#74C6E2" opacity="0.8"/>
+  <circle cx="122" cy="342" r="13" fill="#C8E9F7"/>
 </svg>

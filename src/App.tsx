@@ -4,17 +4,18 @@ import {
   NavHistoryIcon,
   NavSettingsIcon,
   NavTodayIcon,
-} from "./CatIllustrations";
-import HistoryView from "./HistoryView";
+} from "./components/BrandIllustrations";
+import { useDayRollover } from "./hooks/useDayRollover";
 import { I18nProvider, useI18n } from "./i18n";
-import Onboarding from "./Onboarding";
 import PwaStatusBanner from "./PwaStatusBanner";
-import SettingsView from "./SettingsView";
-import TodayView from "./TodayView";
 import type { AppView } from "./types";
 import { useCloudReminders } from "./useCloudReminders";
 import { usePersistentAppState } from "./usePersistentAppState";
 import { usePwaStatus } from "./usePwaStatus";
+import HistoryView from "./views/HistoryView";
+import OnboardingView from "./views/OnboardingView";
+import SettingsView from "./views/SettingsView";
+import TodayView from "./views/TodayView";
 
 function AppContent({
   pwa,
@@ -26,6 +27,7 @@ function AppContent({
   cloud: ReturnType<typeof useCloudReminders>;
 }) {
   const { t } = useI18n();
+  const { now } = useDayRollover();
   const {
     state,
     dispatch,
@@ -70,15 +72,27 @@ function AppContent({
   if (status === "load-error") {
     return (
       <main className="startup-state startup-error">
-        <span className="startup-icon" aria-hidden="true">!</span>
+        <span className="startup-icon" aria-hidden="true">
+          !
+        </span>
         <h1>{t("startup.errorTitle")}</h1>
         <p>{storageError}</p>
         {pwa.needRefresh ? (
-          <button className="primary-button" type="button" onClick={() => void pwa.applyUpdate()}>
+          <button
+            className="primary-button"
+            type="button"
+            onClick={() => void pwa.applyUpdate()}
+          >
             {t("pwa.updateNow")}
           </button>
         ) : (
-          <button className="primary-button" type="button" onClick={retryLoad}>{t("startup.retry")}</button>
+          <button
+            className="primary-button"
+            type="button"
+            onClick={retryLoad}
+          >
+            {t("startup.retry")}
+          </button>
         )}
       </main>
     );
@@ -86,7 +100,7 @@ function AppContent({
 
   if (!state.isOnboarded || !state.profile) {
     return (
-      <Onboarding
+      <OnboardingView
         cloudCleanupPending={cloud.cloudCleanupPending}
         onComplete={(profile, container) =>
           dispatch({ type: "completeSetup", profile, container })
@@ -112,9 +126,11 @@ function AppContent({
       />
       <main className="app-content">
         {view === "today" ? (
-          <TodayView state={state} dispatch={dispatch} />
+          <TodayView state={state} dispatch={dispatch} now={now} />
         ) : null}
-        {view === "history" ? <HistoryView state={state} /> : null}
+        {view === "history" ? (
+          <HistoryView state={state} dispatch={dispatch} now={now} />
+        ) : null}
         {view === "settings" ? (
           <SettingsView
             state={state}

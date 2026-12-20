@@ -403,6 +403,26 @@ export default function CloudReminderCard({
         ) : null}
       </div>
 
+      {!cloud.loading ? (
+        <span
+          className={`cloud-status-pill${
+            cloud.membershipRole && cloud.subscriptionActive && confirmedSettings.enabled
+              ? " active"
+              : cloud.membershipRole
+                ? " warning"
+                : ""
+          }`}
+        >
+          {!cloud.membershipRole
+            ? t("reminder.inviteRequired")
+            : !cloud.subscriptionActive
+              ? t("reminder.allowTitle")
+              : confirmedSettings.enabled
+                ? t("reminder.systemEnabled")
+                : t("reminder.offStatus")}
+        </span>
+      ) : null}
+
       {cloud.loading ? (
         <p className="reminder-summary" role="status">{t("reminder.loadingCloud")}</p>
       ) : !cloud.membershipRole ? (

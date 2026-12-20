@@ -1,0 +1,343 @@
+/* 歷史趨勢頁 — 三欄摘要卡 */
+.history-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  overflow: hidden;
+  border: 1.5px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--paper-card);
+  box-shadow: var(--shadow-paper);
+}
+
+.history-summary article {
+  display: grid;
+  min-height: 104px;
+  padding: 18px 12px;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.history-summary article + article {
+  border-left: 1px solid var(--hairline);
+}
+
+.history-summary span {
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.history-summary strong {
+  color: var(--water-deep);
+  font-family: var(--font-display);
+  font-size: clamp(1.12rem, 4.4vw, 1.38rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.history-summary small {
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+/* 貓咪趨勢鼓勵橫幅 */
+.history-cat-banner {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  margin-top: 16px;
+  padding: 14px 18px;
+  border: 1.5px solid rgba(255, 253, 248, 0.96);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 12% 50%, rgba(200, 233, 247, 0.56), transparent 62%),
+    radial-gradient(circle at 90% 24%, rgba(251, 233, 215, 0.54), transparent 56%),
+    var(--paper-card);
+  box-shadow: var(--shadow-paper);
+}
+
+.history-cat-banner img {
+  display: block;
+  width: 84px;
+  height: 84px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 12px rgba(58, 48, 42, 0.14));
+}
+
+.history-cat-banner strong {
+  display: block;
+  color: var(--ink);
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+
+.history-cat-banner p {
+  margin: 4px 0 0;
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  line-height: 1.55;
+}
+
+/* 可互動 7 日水彩柱狀圖卡 */
+.chart-card {
+  margin-top: 16px;
+  padding: 22px 18px 16px;
+  border: 1.5px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--paper-card);
+  box-shadow: var(--shadow-paper);
+}
+
+.goal-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.goal-legend i {
+  display: inline-block;
+  width: 14px;
+  border-top: 2px dashed var(--terracotta);
+}
+
+.chart-interactive-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  align-items: end;
+  height: 186px;
+  padding: 26px 4px 0;
+}
+
+.chart-target-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(34px + 118px * var(--target-ratio, 0.85));
+  border-top: 1.5px dashed rgba(214, 127, 74, 0.72);
+  pointer-events: none;
+}
+
+.chart-day-column {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  height: 100%;
+  padding: 0 2px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.chart-day-column:hover {
+  background: rgba(200, 233, 247, 0.25);
+}
+
+.chart-day-column.selected {
+  background: rgba(200, 233, 247, 0.42);
+}
+
+.chart-bar-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  height: 118px;
+}
+
+.chart-bar-star {
+  margin-bottom: 4px;
+  color: var(--sun-gold);
+  font-size: 0.78rem;
+  line-height: 1;
+}
+
+.chart-bar-pill {
+  width: min(72%, 28px);
+  min-height: 6px;
+  border-radius: 10px 10px 6px 6px;
+  background: linear-gradient(180deg, #cbe9f7, #95d2ea);
+  transition: height 360ms var(--ease-soft), box-shadow 160ms ease;
+}
+
+.chart-bar-pill.complete {
+  background: linear-gradient(180deg, #74c6e2, #2e8eb5);
+}
+
+.chart-bar-pill.empty {
+  background: var(--paper-tint);
+}
+
+.chart-day-column.selected .chart-bar-pill {
+  box-shadow: 0 0 0 3px rgba(52, 149, 188, 0.28);
+}
+
+.chart-day-label {
+  display: grid;
+  height: 26px;
+  align-items: center;
+  color: var(--ink-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.chart-day-column.selected .chart-day-label {
+  color: var(--water-deep);
+}
+
+.chart-hint {
+  margin: 10px 0 0;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+
+/* 選中日期明細與補記卡 */
+.selected-day-card {
+  margin-top: 16px;
+  padding: 20px 18px;
+  border: 1.5px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--paper-card);
+  box-shadow: var(--shadow-paper);
+}
+
+.selected-day-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.selected-day-header h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.selected-day-summary {
+  margin: 4px 0 0;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.selected-day-empty {
+  margin: 0;
+  padding: 16px 14px;
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
+  background: var(--paper-soft);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.selected-day-card .record-list {
+  box-shadow: none;
+}
+
+/* 最近七天列表 */
+.day-list li {
+  display: block;
+}
+
+.day-list-button {
+  display: grid;
+  grid-template-columns: 78px minmax(60px, 1fr) 82px;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 16px;
+  border: 0;
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.day-list-button:hover {
+  background: var(--paper-soft);
+}
+
+.day-list-button.selected {
+  background: var(--water-wash);
+}
+
+.day-label {
+  display: grid;
+  gap: 2px;
+}
+
+.day-label strong {
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.day-label small {
+  color: var(--ink-muted);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.day-progress {
+  height: 9px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--paper-tint);
+}
+
+.day-progress i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #98d9f0, #3495bc);
+}
+
+.day-progress.complete i {
+  background: linear-gradient(90deg, #7bc29c, #559272);
+}
+
+.day-total {
+  color: var(--water-deep);
+  text-align: right;
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-total small {
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+}
+
+.inline-empty {
+  margin: 14px 0 0;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+  line-height: 1.65;
+  text-align: center;
+}

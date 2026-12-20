@@ -70,7 +70,7 @@ describe("App onboarding and hydration", () => {
       target: { value: "65" },
     });
 
-    expect(screen.getByText(/2,350/)).toBeTruthy();
+    expect(screen.getByText(/2350/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /開始記錄喝水/ }));
     expect(screen.getByRole("alert").textContent).toContain("至少一個容器");
   });
