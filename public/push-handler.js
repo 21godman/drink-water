@@ -26,8 +26,8 @@ self.addEventListener("push", (event) => {
         typeof payload.tag === "string"
           ? payload.tag
           : "drink-water-reminder",
-      icon: new URL("icons/pwa-192x192.png", self.registration.scope).href,
-      badge: new URL("icons/pwa-192x192.png", self.registration.scope).href,
+      icon: new URL("icons/pwa-192x192.png?v=2", self.registration.scope).href,
+      badge: new URL("icons/pwa-192x192.png?v=2", self.registration.scope).href,
       data: { url: targetUrl },
     }),
   );

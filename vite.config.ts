@@ -3,6 +3,8 @@ import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
 
 const base = process.env.VITE_BASE_PATH ?? "/";
+// Bump this (and ?v= in index.html / public/push-handler.js) whenever app icons change.
+const iconVersion = "2";
 
 export default defineConfig({
   base,
@@ -23,17 +25,17 @@ export default defineConfig({
         categories: ["health", "lifestyle"],
         icons: [
           {
-            src: `${base}icons/pwa-192x192.png`,
+            src: `${base}icons/pwa-192x192.png?v=${iconVersion}`,
             sizes: "192x192",
             type: "image/png",
           },
           {
-            src: `${base}icons/pwa-512x512.png`,
+            src: `${base}icons/pwa-512x512.png?v=${iconVersion}`,
             sizes: "512x512",
             type: "image/png",
           },
           {
-            src: `${base}icons/pwa-maskable-512x512.png`,
+            src: `${base}icons/pwa-maskable-512x512.png?v=${iconVersion}`,
             sizes: "512x512",
             type: "image/png",
             purpose: "maskable",
@@ -43,6 +45,7 @@ export default defineConfig({
       workbox: {
         clientsClaim: true,
         globPatterns: ["**/*.{html,js,css,svg,png,ico}"],
+        ignoreURLParametersMatching: [/^v$/],
         importScripts: ["push-handler.js"],
         navigateFallback: "index.html",
         skipWaiting: true,

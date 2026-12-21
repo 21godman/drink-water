@@ -225,14 +225,22 @@ select * from private.bootstrap_owner_invite();
 
 iPhone／iPad 需要 iOS 16.4 以上，並從已加入主畫面的 PWA 開啟。通知權限必須由使用者點擊按鈕後授予。
 
-## 11. Owner 裝置遺失時
+## 11. Owner 裝置遺失或要全部重置時
 
-若 owner 清除資料、刪除 PWA 或遺失手機，在 SQL Editor 執行：
+若 owner 清除資料、刪除 PWA、遺失手機，或想全面清除舊授權並重新開始，在 SQL Editor 執行：
 
 ```sql
 select * from private.recover_owner_invite();
 ```
 
-這會撤銷舊 owner、關閉舊提醒與推播訂閱，並產生一組新的 24 小時 owner 邀請碼。
+這會執行完整授權重置：
+
+- 關閉**所有成員**（包含 owner 與一般 member）的提醒，並停用所有 active `push_subscriptions`
+- 取消尚未開始發送的 `notification_deliveries`
+- 撤銷**所有成員**（owner 與一般 member）的 `members` 授權
+- **刪除全部舊的 `invite_codes`**（包含已兌換與未兌換）
+- 產生一組新的 24 小時有效、一次性 `owner` 邀請碼
+
+完成後，owner 用新邀請碼重新加入；原本的一般 member 若需要雲端提醒，也要再由新 owner 產生新邀請碼重新加入。
 
 App 內主動清除資料時，會先清除 IndexedDB 的使用者資料（只保留版本與清除標記），再解除雲端 Push Subscription 與匿名 session；若當下離線，裝置會保存不含敏感資料的待清理旗標，並在下次啟動或恢復網路後自動重試。Owner 身分一旦解除仍無法從前端復原，需要執行上述 recovery。

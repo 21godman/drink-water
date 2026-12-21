@@ -48,10 +48,14 @@ beforeAll(async () => {
     create function auth.uid() returns uuid language sql stable as
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     grant usage on schema auth to authenticated;
+    create schema extensions;
+    create function extensions.gen_random_bytes(length integer) returns bytea language sql volatile as
+      $$ select substring(decode(replace(gen_random_uuid()::text, '-', ''), 'hex') from 1 for length) $$;
+    create function extensions.digest(data text, type text) returns bytea language sql immutable as
+      $$ select sha256(convert_to(data, 'UTF8')) $$;
   `);
   const base = sql("202607260001_invite_push_reminders.sql");
-  await db.exec(base.slice(base.indexOf("create schema if not exists private"), base.indexOf("create or replace function private.new_plain_invite_code")));
-  await db.exec(base.slice(base.indexOf("create or replace function public.next_reminder_after"), base.indexOf("create or replace function private.configure_reminder_cron")));
+  await db.exec(base.slice(base.indexOf("create schema if not exists private"), base.indexOf("create or replace function private.configure_reminder_cron")));
   await db.exec(sql("20260901144050_localize_push_notifications.sql"));
   await seed();
   await db.exec(`
@@ -60,6 +64,7 @@ beforeAll(async () => {
            ('${userId}', '${subscriptionId}', now() - interval '60 minutes', 'processing', 2);
   `);
   await db.exec(sql("20260906113552_stop_reminder_retries.sql"));
+  await db.exec(sql("20261221150411_reset_all_auth_on_owner_recovery.sql"));
   migratedStatuses = (await db.query<{ status: string; error_message: string }>("select status, error_message from public.notification_deliveries")).rows;
   await db.exec("truncate auth.users cascade");
 }, 30_000);
@@ -200,5 +205,61 @@ describe("reminder SQL migrations", () => {
     await db.query("select set_config('request.jwt.claim.sub', $1, true)", [otherId]);
     expect((await db.query("select * from public.reminder_preferences")).rows).toEqual([]);
     expect((await db.query("select user_id from public.members")).rows).toEqual([{ user_id: otherId }]);
+  });
+
+  it("recover_owner_invite 清除所有授權、舊邀請碼與未送出通知，並產生可兌換的新 owner 邀請碼", async () => {
+    const ownerId = "00000000-0000-0000-0000-000000000003";
+    const ownerSubId = "10000000-0000-0000-0000-000000000002";
+    await db.exec(`
+      insert into auth.users(id) values ('${ownerId}');
+      insert into public.members(user_id, role) values ('${ownerId}', 'owner');
+      insert into public.reminder_preferences(user_id, enabled, start_time, end_time, interval_minutes, time_zone, next_reminder_at)
+        values ('${ownerId}', true, '07:00', '23:00', 60, 'UTC', now() + interval '30 minutes');
+      insert into public.push_subscriptions(id, user_id, endpoint, p256dh, auth, language)
+        values ('${ownerSubId}', '${ownerId}', 'https://push.example.test/owner', 'key', 'auth', 'zh-TW');
+      insert into public.invite_codes(code_hash, grants_role, created_by, expires_at, redeemed_by, redeemed_at)
+        values (private.normalized_invite_hash('AAAA-AAAA-AAAA-AAAA-AAAA'), 'owner', null, now() + interval '1 day', '${ownerId}', now()),
+               (private.normalized_invite_hash('BBBB-BBBB-BBBB-BBBB-BBBB'), 'member', '${ownerId}', now() + interval '1 day', '${userId}', now()),
+               (private.normalized_invite_hash('CCCC-CCCC-CCCC-CCCC-CCCC'), 'member', '${ownerId}', now() + interval '1 day', null, null),
+               (private.normalized_invite_hash('DDDD-DDDD-DDDD-DDDD-DDDD'), 'owner', null, now() + interval '1 day', null, null);
+      insert into public.notification_deliveries(user_id, subscription_id, scheduled_for, status, send_started_at)
+        values ('${userId}', '${subscriptionId}', now(), 'pending', null),
+               ('${ownerId}', '${ownerSubId}', now() - interval '10 seconds', 'processing', now());
+    `);
+
+    const recovery = (await db.query<{ code: string; expires_at: string }>("select * from private.recover_owner_invite()")).rows;
+    expect(recovery).toHaveLength(1);
+    expect(recovery[0].code).toMatch(/^[0-9A-F]{4}(?:-[0-9A-F]{4}){4}$/);
+
+    // All active members (owner + regular members) are revoked.
+    expect((await db.query("select count(*)::int as active from public.members where revoked_at is null")).rows)
+      .toEqual([{ active: 0 }]);
+
+    // All reminders and active push subscriptions are disabled.
+    expect((await db.query("select count(*)::int as enabled from public.reminder_preferences where enabled is true or next_reminder_at is not null")).rows)
+      .toEqual([{ enabled: 0 }]);
+    expect((await db.query("select count(*)::int as active from public.push_subscriptions where disabled_at is null")).rows)
+      .toEqual([{ active: 0 }]);
+
+    // Unsent delivery is cancelled; in-flight delivery with send_started_at is untouched.
+    expect((await db.query("select status, error_message from public.notification_deliveries order by send_started_at is not null")).rows)
+      .toEqual([
+        { status: "failed", error_message: "owner_recovered" },
+        { status: "processing", error_message: null },
+      ]);
+
+    // All old invite codes are deleted; only the new unredeemed owner code remains.
+    expect((await db.query("select grants_role, redeemed_at is null as unredeemed from public.invite_codes")).rows)
+      .toEqual([{ grants_role: "owner", unredeemed: true }]);
+
+    // Only privileged SQL Editor can call recover_owner_invite.
+    expect((await db.query("select has_function_privilege('anon', 'private.recover_owner_invite()', 'EXECUTE') as anon, has_function_privilege('authenticated', 'private.recover_owner_invite()', 'EXECUTE') as auth, has_function_privilege('service_role', 'private.recover_owner_invite()', 'EXECUTE') as svc")).rows)
+      .toEqual([{ anon: false, auth: false, svc: false }]);
+
+    // The newly generated owner invite code can be redeemed to restore owner access.
+    expect((await db.query("select * from public.redeem_invite($1, $2)", [ownerId, recovery[0].code])).rows)
+      .toEqual([{ outcome: "redeemed", member_role: "owner" }]);
+    expect((await db.query("select role, revoked_at is null as active from public.members where user_id = $1", [ownerId])).rows)
+      .toEqual([{ role: "owner", active: true }]);
   });
 });
