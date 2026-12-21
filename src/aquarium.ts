@@ -40,8 +40,8 @@ export type AquariumCompanionDefinition = {
 };
 
 /**
- * 前 3 隻（第 1、3、5 達標日）已套用去背完成的水彩頭套貓咪實圖 PNG。
- * 後 8 隻暫以各具獨特輪廓的手繪水彩過渡 SVG 佔位，待配額重置後補產 PNG 可直接於此熱替換。
+ * 前 9 隻（第 1–21 達標日）已套用去背完成的水彩頭套貓咪實圖 PNG。
+ * 最後 2 隻（獨角鯨貓、極光藍鯨貓）暫以手繪水彩過渡 SVG 佔位，待配額重置後補產 PNG 可直接於此熱替換。
  */
 export const AQUARIUM_COMPANIONS: readonly AquariumCompanionDefinition[] = [
   {
@@ -62,32 +62,32 @@ export const AQUARIUM_COMPANIONS: readonly AquariumCompanionDefinition[] = [
   {
     id: "orca_cat",
     requiredDays: 7,
-    image: "art/companions/orca_cat.svg",
+    image: "art/companions/orca_cat.png",
   },
   {
     id: "otter_cat",
     requiredDays: 10,
-    image: "art/companions/otter_cat.svg",
+    image: "art/companions/otter_cat.png",
   },
   {
     id: "seal_cat",
     requiredDays: 12,
-    image: "art/companions/seal_cat.svg",
+    image: "art/companions/seal_cat.png",
   },
   {
     id: "penguin_cat",
     requiredDays: 15,
-    image: "art/companions/penguin_cat.svg",
+    image: "art/companions/penguin_cat.png",
   },
   {
     id: "manta_cat",
     requiredDays: 18,
-    image: "art/companions/manta_cat.svg",
+    image: "art/companions/manta_cat.png",
   },
   {
     id: "dolphin_cat",
     requiredDays: 21,
-    image: "art/companions/dolphin_cat.svg",
+    image: "art/companions/dolphin_cat.png",
   },
   {
     id: "narwhal_cat",

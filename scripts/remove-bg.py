@@ -110,12 +110,12 @@ def write_png_rgba(path: str, width: int, height: int, rgba: bytes):
 
 
 def is_bg_pixel(r: int, g: int, b: int) -> bool:
-    # 純白與極淡紙紋雜訊（高亮度＋極低彩度）
+    # 嚴格純白／近純白背景（高亮度＋極低彩度），避免滲入奶油白貓毛與淺色輪廓內
     mx = max(r, g, b)
     mn = min(r, g, b)
     sat = mx - mn
     lum = (r * 299 + g * 587 + b * 114) // 1000
-    return lum >= 232 and sat <= 24
+    return lum >= 247 and sat <= 10
 
 
 def remove_background_flood_fill(width: int, height: int, rgba: bytearray):
@@ -176,9 +176,9 @@ def remove_background_flood_fill(width: int, height: int, rgba: bytearray):
                 mn = min(r, g, b)
                 lum = (r * 299 + g * 587 + b * 114) // 1000
                 sat = mx - mn
-                if lum >= 220 and sat <= 28:
+                if lum >= 232 and sat <= 18:
                     # 幾乎是白邊雜訊
-                    new_a = max(0, int((242 - lum) / 22 * 140))
+                    new_a = max(0, int((248 - lum) / 16 * 140))
                     updates.append((idx, r, g, b, min(rgba[idx * 4 + 3], new_a)))
                 elif lum >= 190 and sat <= 36:
                     # 半透明抗鋸齒邊緣：微微壓低白底影響
