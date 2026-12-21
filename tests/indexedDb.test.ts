@@ -206,7 +206,7 @@ describe("IndexedDB persistence", () => {
     expect(Object.keys(loaded?.aquarium.dailyProgress ?? {})).toHaveLength(4);
   });
 
-  it("拒絕格式不合法的 aquarium 狀態（非法海域、超過 4 隻裝備、無效日期 key）", () => {
+  it("拒絕格式不合法的 aquarium 狀態（非法海域、超過 6 隻裝備、無效日期 key）", () => {
     expect(
       isAppState({
         ...savedState,
@@ -228,6 +228,8 @@ describe("IndexedDB persistence", () => {
             "octopus_cat",
             "orca_cat",
             "otter_cat",
+            "seal_cat",
+            "penguin_cat",
           ],
         },
       }),

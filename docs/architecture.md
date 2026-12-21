@@ -42,14 +42,14 @@
 8. 清除資料會以不含使用者資料的空值取代快照，增加 revision 並換一個隨機 resetId。清除前排隊的操作因 resetId 不同而被捨棄，不能復活舊資料。清除進行中暫停本分頁的新操作。
 9. 清除前仍會先保存待雲端清理旗標；本機清除成功後解除 Push Subscription 與匿名 session。離線或暫時失敗時，於下次啟動或恢復網路後重試雲端清理。這不等於重試發送通知。
 
-舊快照自動補上 `revision: 0`、`resetId: "legacy"`。資料庫維持 version 2（不觸發舊分頁鎖定）；載入缺少 `aquarium` 欄位的舊版快照時，`normalizeAppState` 會透過 `createAquariumStateFromRecords` 自動回溯計算現有 7 天內的非示範紀錄並裝備前 4 隻已解鎖夥伴。升級時若有舊頁面占用，先關閉其他舊分頁／PWA 視窗，再重新開啟新版；不要清除瀏覽器資料。
+舊快照自動補上 `revision: 0`、`resetId: "legacy"`。資料庫維持 version 2（不觸發舊分頁鎖定）；載入缺少 `aquarium` 欄位的舊版快照時，`normalizeAppState` 會透過 `createAquariumStateFromRecords` 自動回溯計算現有 7 天內的非示範紀錄並裝備前 6 隻已解鎖夥伴。升級時若有舊頁面占用，先關閉其他舊分頁／PWA 視窗，再重新開啟新版；不要清除瀏覽器資料。
 
 喝水紀錄的 `goalMlAtTime` 保存建立當下的目標，同一天使用第一筆紀錄的目標判斷是否達標。舊版以 `isDemo` 標記的示範紀錄會在載入時移除，真實紀錄不受影響。
 
 水族箱進度保存在 `AppState.aquarium`（`dailyProgress`、`activeZone`、`equippedCompanionIds`、`dismissedCompanionIds`、`lastSeenUnlockedCount`）：
 - 每次 `addRecord`／`updateRecord`／`deleteRecord` 都由 `syncAquariumForDates` 從該日剩餘的 `records` 重新聚合 `{ totalMl, goalMl }`，避免透過新增後復原／刪除刷達標天數。
 - 只有 `totalMl >= goalMl` 且 `goalMl > 0` 的日曆日計入 `completedDays`，同一天喝超過 100% 仍只算 1 天，確保一天最多解鎖 1 隻角色（門檻：`1, 3, 5, 7, 10, 12, 15, 18, 21, 25, 30`）。
-- 4 種海底背景依已解鎖隻數（`0, 3, 6, 9`）解鎖；水族箱同時最多展示 4 隻，手動收起的夥伴記錄在 `dismissedCompanionIds` 中不會被自動塞回。
+- 4 種海底背景依已解鎖隻數（`0, 3, 6, 9`）解鎖；水族箱同時最多展示 6 隻，手動收起的夥伴記錄在 `dismissedCompanionIds` 中不會被自動塞回。
 - 未解鎖角色於 UI 與無障礙屬性中皆隱藏真實名稱與介紹，圖片以純黑剪影（`brightness(0) saturate(0)`）呈現並停用拖曳與指標互動。
 - 今日頁、水族箱頁與歷史頁的連勝天數統一由 `computeAquariumStats` 計算，可正確跨超過 7 天。
 

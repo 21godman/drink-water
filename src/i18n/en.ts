@@ -284,7 +284,7 @@ export const en: TranslationTable = {
   "aquarium.unlockRequirement": "{{days}} goal days",
   "aquarium.inTank": "In tank",
   "aquarium.putInTank": "Show in tank",
-  "aquarium.tankFull": "Tank full (4)",
+  "aquarium.tankFull": "Tank full (6)",
   "aquarium.zone.sunlit_shallows.name": "Sunlit Shallows",
   "aquarium.zone.pastel_coral.name": "Pastel Coral",
   "aquarium.zone.emerald_kelp.name": "Emerald Kelp",

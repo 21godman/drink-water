@@ -284,7 +284,7 @@ export const th: TranslationTable = {
   "aquarium.unlockRequirement": "ถึงเป้า {{days}} วัน",
   "aquarium.inTank": "แสดงอยู่",
   "aquarium.putInTank": "ใส่ในตู้ปลา",
-  "aquarium.tankFull": "ครบ 4 ตัวแล้ว",
+  "aquarium.tankFull": "ครบ 6 ตัวแล้ว",
   "aquarium.zone.sunlit_shallows.name": "น้ำตื้นแดดอุ่น",
   "aquarium.zone.pastel_coral.name": "ปะการังพาสเทล",
   "aquarium.zone.emerald_kelp.name": "ป่าสาหร่ายมรกต",

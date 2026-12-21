@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useReducer, useState, type ReactNode } from "react";
 import { computeAquariumStats } from "./aquarium";
+import { appReducer } from "./appState";
 import { NavAquariumIcon } from "./components/AquariumIllustrations";
 import {
   CatDropLogo,
@@ -7,6 +8,7 @@ import {
   NavSettingsIcon,
   NavTodayIcon,
 } from "./components/BrandIllustrations";
+import { createMaxAquariumDemoState, isDevMaxDemo } from "./devMaxDemo";
 import { useDayRollover } from "./hooks/useDayRollover";
 import { I18nProvider, useI18n } from "./i18n";
 import PwaStatusBanner from "./PwaStatusBanner";
@@ -24,10 +26,12 @@ function AppContent({
   pwa,
   persistentState,
   cloud,
+  initialView = "today",
 }: {
   pwa: ReturnType<typeof usePwaStatus>;
   persistentState: ReturnType<typeof usePersistentAppState>;
   cloud: ReturnType<typeof useCloudReminders>;
+  initialView?: AppView;
 }) {
   const { t } = useI18n();
   const { now } = useDayRollover();
@@ -40,7 +44,7 @@ function AppContent({
     retrySave,
     clearLocalData,
   } = persistentState;
-  const [view, setView] = useState<AppView>("today");
+  const [view, setView] = useState<AppView>(initialView);
   const aquariumStats = computeAquariumStats(state.aquarium, now);
   const navigation: Array<{
     id: AppView;
@@ -186,7 +190,7 @@ function AppContent({
   );
 }
 
-function App() {
+function RealApp() {
   const pwa = usePwaStatus();
   const persistentState = usePersistentAppState();
   const cloud = useCloudReminders({
@@ -204,6 +208,49 @@ function App() {
       />
     </I18nProvider>
   );
+}
+
+function DevMaxDemoApp() {
+  const pwa = usePwaStatus();
+  const [state, dispatch] = useReducer(
+    appReducer,
+    undefined,
+    createMaxAquariumDemoState,
+  );
+  const cloud = useCloudReminders({
+    isInstalled: pwa.isInstalled,
+    isOnline: pwa.isOnline,
+    language: state.language,
+  });
+  const demoPersistentState: ReturnType<typeof usePersistentAppState> = {
+    state,
+    dispatch,
+    status: "ready",
+    storageError: null,
+    retryLoad: () => undefined,
+    retrySave: () => undefined,
+    clearLocalData: async () => {
+      dispatch({ type: "reset" });
+    },
+  };
+
+  return (
+    <I18nProvider language={state.language}>
+      <AppContent
+        pwa={pwa}
+        persistentState={demoPersistentState}
+        cloud={cloud}
+        initialView="aquarium"
+      />
+    </I18nProvider>
+  );
+}
+
+function App() {
+  if (import.meta.env.DEV && isDevMaxDemo()) {
+    return <DevMaxDemoApp />;
+  }
+  return <RealApp />;
 }
 
 export default App;

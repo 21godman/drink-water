@@ -116,7 +116,7 @@ afterEach(async () => {
 });
 
 describe("Aquarium domain rules (達標解鎖、一天最多一隻、防刷水)", () => {
-  it("未達標（99% 目標）時不可解鎖任何角色", () => {
+  it("未達標（99% 目標）時不可解鎖任何角色，但有記水仍計入連勝", () => {
     const base = makeOnboardedState();
     const after = appReducer(base, {
       type: "addRecord",
@@ -128,6 +128,8 @@ describe("Aquarium domain rules (達標解鎖、一天最多一隻、防刷水)"
     expect(stats.todayCompleted).toBe(false);
     expect(stats.unlockedCompanions).toHaveLength(0);
     expect(after.aquarium.equippedCompanionIds).toEqual([]);
+    expect(stats.currentStreak).toBe(1);
+    expect(stats.bestStreak).toBe(1);
   });
 
   it("同一天喝滿 100% 甚至 300% 目標，仍最多只算 1 個達標日且只解鎖 1 隻角色", () => {
@@ -199,11 +201,15 @@ describe("Aquarium domain rules (達標解鎖、一天最多一隻、防刷水)"
     expect(stats30.bestStreak).toBe(1);
   });
 
-  it("連續達標天數可突破原本 7 天上限正確累計", () => {
+  it("連續記水天數只要當日有飲水紀錄即可累計（不需達標），且可突破 7 天上限", () => {
     const now = new Date(2026, 11, 20, 12, 0, 0);
     const progress: Record<string, { totalMl: number; goalMl: number }> = {};
     for (let i = 0; i < 10; i += 1) {
-      progress[dateKeyOffset(now, -i)] = { totalMl: 1000, goalMl: 1000 };
+      // 偶數天只喝 250 mL（未達標）、奇數天喝滿 1000 mL（達標）
+      progress[dateKeyOffset(now, -i)] = {
+        totalMl: i % 2 === 0 ? 250 : 1000,
+        goalMl: 1000,
+      };
     }
 
     const stats = computeAquariumStats(
@@ -212,12 +218,15 @@ describe("Aquarium domain rules (達標解鎖、一天最多一隻、防刷水)"
     );
     expect(stats.currentStreak).toBe(10);
     expect(stats.bestStreak).toBe(10);
+    // 解鎖角色仍只計算達標天數（5 天達標 → 解鎖前 3 隻：1、3、5 天）
+    expect(stats.completedDays).toBe(5);
+    expect(stats.unlockedCompanions).toHaveLength(3);
   });
 
-  it("水族箱最多同時展示 4 隻夥伴，手動收起的夥伴不會在下次記水時被自動裝回", () => {
+  it("水族箱最多同時展示 6 隻夥伴，手動收起的夥伴不會在下次記水時被自動裝回", () => {
     const now = new Date();
     const progress: Record<string, { totalMl: number; goalMl: number }> = {};
-    for (let i = 1; i <= 7; i += 1) {
+    for (let i = 1; i <= 12; i += 1) {
       progress[dateKeyOffset(now, -i)] = { totalMl: 1000, goalMl: 1000 };
     }
 
@@ -230,36 +239,38 @@ describe("Aquarium domain rules (達標解鎖、一天最多一隻、防刷水)"
           "turtle_cat",
           "octopus_cat",
           "orca_cat",
+          "otter_cat",
+          "seal_cat",
         ],
       },
     });
-    expect(MAX_EQUIPPED_COMPANIONS).toBe(4);
-    expect(computeAquariumStats(state.aquarium, now).unlockedCompanions).toHaveLength(4);
+    expect(MAX_EQUIPPED_COMPANIONS).toBe(6);
+    expect(computeAquariumStats(state.aquarium, now).unlockedCompanions).toHaveLength(6);
 
-    // 補滿到第 10 天解鎖第 5 隻（otter_cat）
+    // 補滿到第 15 天解鎖第 7 隻（penguin_cat）
     state = {
       ...state,
       aquarium: {
         ...state.aquarium,
         dailyProgress: {
           ...state.aquarium.dailyProgress,
-          [dateKeyOffset(now, -8)]: { totalMl: 1000, goalMl: 1000 },
-          [dateKeyOffset(now, -9)]: { totalMl: 1000, goalMl: 1000 },
-          [dateKeyOffset(now, -10)]: { totalMl: 1000, goalMl: 1000 },
+          [dateKeyOffset(now, -13)]: { totalMl: 1000, goalMl: 1000 },
+          [dateKeyOffset(now, -14)]: { totalMl: 1000, goalMl: 1000 },
+          [dateKeyOffset(now, -15)]: { totalMl: 1000, goalMl: 1000 },
         },
       },
     };
-    expect(computeAquariumStats(state.aquarium, now).unlockedCompanions).toHaveLength(5);
+    expect(computeAquariumStats(state.aquarium, now).unlockedCompanions).toHaveLength(7);
 
-    // 滿 4 隻時再點第 5 隻不可裝入
+    // 滿 6 隻時再點第 7 隻不可裝入
     state = appReducer(state, {
       type: "toggleAquariumCompanion",
-      companionId: "otter_cat",
+      companionId: "penguin_cat",
     });
-    expect(state.aquarium.equippedCompanionIds).toHaveLength(4);
-    expect(state.aquarium.equippedCompanionIds).not.toContain("otter_cat");
+    expect(state.aquarium.equippedCompanionIds).toHaveLength(6);
+    expect(state.aquarium.equippedCompanionIds).not.toContain("penguin_cat");
 
-    // 先收起一隻（例如 clownfish_cat），再裝入 otter_cat
+    // 先收起一隻（例如 clownfish_cat），再裝入 penguin_cat
     state = appReducer(state, {
       type: "toggleAquariumCompanion",
       companionId: "clownfish_cat",
@@ -267,22 +278,22 @@ describe("Aquarium domain rules (達標解鎖、一天最多一隻、防刷水)"
     expect(state.aquarium.dismissedCompanionIds).toContain("clownfish_cat");
     state = appReducer(state, {
       type: "toggleAquariumCompanion",
-      companionId: "otter_cat",
+      companionId: "penguin_cat",
     });
-    expect(state.aquarium.equippedCompanionIds).toContain("otter_cat");
+    expect(state.aquarium.equippedCompanionIds).toContain("penguin_cat");
     expect(state.aquarium.equippedCompanionIds).not.toContain("clownfish_cat");
 
-    // 再收起一隻讓槽位變 3 格，記水也不會自動把手動收起的 clownfish_cat 塞回
+    // 再收起一隻讓槽位變 5 格，記水也不會自動把手動收起的 clownfish_cat / penguin_cat 塞回
     state = appReducer(state, {
       type: "toggleAquariumCompanion",
-      companionId: "otter_cat",
+      companionId: "penguin_cat",
     });
     state = appReducer(state, {
       type: "addRecord",
       record: makeRecord("today-sip", 200),
     });
     expect(state.aquarium.equippedCompanionIds).not.toContain("clownfish_cat");
-    expect(state.aquarium.equippedCompanionIds).not.toContain("otter_cat");
+    expect(state.aquarium.equippedCompanionIds).not.toContain("penguin_cat");
   });
 });
 

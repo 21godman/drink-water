@@ -55,7 +55,7 @@
 /* 互動水族箱舞台 */
 .aquarium-stage {
   position: relative;
-  height: 292px;
+  height: 326px;
   overflow: hidden;
   border: 1.5px solid rgba(255, 253, 248, 0.96);
   border-radius: var(--radius-xl);
@@ -211,34 +211,54 @@
 
 .aquarium-hero-cat {
   z-index: 7;
-  bottom: 44px;
+  bottom: 36px;
   left: 50%;
   margin-left: -71px;
   animation: aquarium-float-center 4.4s ease-in-out infinite;
 }
 
 .aquarium-companion.slot-0 {
-  top: 64px;
-  left: 4%;
+  top: 90px;
+  left: 2%;
   animation: aquarium-drift-left 5.2s ease-in-out infinite;
 }
 
 .aquarium-companion.slot-1 {
-  top: 56px;
-  right: 4%;
+  top: 86px;
+  right: 2%;
   animation: aquarium-drift-right 5.8s ease-in-out infinite;
 }
 
 .aquarium-companion.slot-2 {
-  bottom: 48px;
+  bottom: 46px;
   left: 2%;
   animation: aquarium-drift-left 6.1s ease-in-out infinite reverse;
 }
 
 .aquarium-companion.slot-3 {
-  bottom: 50px;
+  bottom: 48px;
   right: 2%;
   animation: aquarium-drift-right 5.5s ease-in-out infinite reverse;
+}
+
+.aquarium-companion.slot-4 {
+  z-index: 4;
+  top: 12px;
+  left: 19%;
+  animation: aquarium-drift-right 6.4s ease-in-out infinite;
+}
+
+.aquarium-companion.slot-5 {
+  z-index: 4;
+  top: 12px;
+  right: 19%;
+  animation: aquarium-drift-left 6.0s ease-in-out infinite;
+}
+
+.aquarium-companion.slot-4 img,
+.aquarium-companion.slot-5 img {
+  width: 82px;
+  height: 82px;
 }
 
 .aquarium-swimmer.is-popping img {

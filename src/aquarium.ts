@@ -6,7 +6,7 @@ import type {
   UserProfile,
 } from "./types";
 
-export const MAX_EQUIPPED_COMPANIONS = 4;
+export const MAX_EQUIPPED_COMPANIONS = 6;
 
 export type AquariumZoneDefinition = {
   id: AquariumZoneId;
@@ -177,19 +177,28 @@ export function getCompletedDayKeys(
     .sort();
 }
 
+export function getLoggedDayKeys(
+  dailyProgress: Record<string, DailyAquariumLog>,
+): string[] {
+  return Object.entries(dailyProgress)
+    .filter(([, log]) => log.totalMl > 0)
+    .map(([key]) => key)
+    .sort();
+}
+
 export function computeStreaks(
   dailyProgress: Record<string, DailyAquariumLog>,
   now: Date = new Date(),
 ): { currentStreak: number; bestStreak: number } {
-  const completedKeys = getCompletedDayKeys(dailyProgress);
-  if (!completedKeys.length) {
+  const loggedKeys = getLoggedDayKeys(dailyProgress);
+  if (!loggedKeys.length) {
     return { currentStreak: 0, bestStreak: 0 };
   }
 
   let bestStreak = 0;
   let running = 0;
   let prevKey: string | null = null;
-  for (const key of completedKeys) {
+  for (const key of loggedKeys) {
     if (prevKey && shiftDateKey(prevKey, 1) === key) {
       running += 1;
     } else {
@@ -199,19 +208,19 @@ export function computeStreaks(
     prevKey = key;
   }
 
-  const completedSet = new Set(completedKeys);
+  const loggedSet = new Set(loggedKeys);
   const todayKey = toLocalDateKey(now);
   const yesterdayKey = shiftDateKey(todayKey, -1);
 
   let cursor: string | null = null;
-  if (completedSet.has(todayKey)) {
+  if (loggedSet.has(todayKey)) {
     cursor = todayKey;
-  } else if (completedSet.has(yesterdayKey)) {
+  } else if (loggedSet.has(yesterdayKey)) {
     cursor = yesterdayKey;
   }
 
   let currentStreak = 0;
-  while (cursor && completedSet.has(cursor)) {
+  while (cursor && loggedSet.has(cursor)) {
     currentStreak += 1;
     cursor = shiftDateKey(cursor, -1);
   }
