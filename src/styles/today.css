@@ -416,7 +416,6 @@
 
 /* 今日紀錄清單與空狀態 */
 .record-list,
-.day-list,
 .settings-container-list {
   margin: 0;
   padding: 0;
@@ -429,7 +428,6 @@
 }
 
 .record-list li + li,
-.day-list li + li,
 .settings-container-list li + li {
   border-top: 1px solid var(--hairline);
 }

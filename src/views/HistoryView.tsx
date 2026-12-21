@@ -78,7 +78,6 @@ export default function HistoryView({
 
   const dailyGoal = getDailyGoal(state.profile!);
   const days = useMemo(() => buildSevenDays(state, now), [state, todayKey]);
-  const activeDays = days.filter((day) => day.total > 0);
   const average = Math.round(
     days.reduce((sum, day) => sum + day.total, 0) / days.length,
   );
@@ -266,63 +265,6 @@ export default function HistoryView({
         ) : (
           <p className="selected-day-empty">{t("history.dayEmpty")}</p>
         )}
-      </section>
-
-      <section
-        className="content-section recent-days"
-        aria-labelledby="recent-days-title"
-      >
-        <div className="section-title-row">
-          <div>
-            <p className="overline">{t("history.details")}</p>
-            <h2 id="recent-days-title">{t("history.recentDays")}</h2>
-          </div>
-        </div>
-        <ul className="day-list">
-          {days
-            .slice()
-            .reverse()
-            .map((day, index) => {
-              const ratio = Math.min((day.total / day.goal) * 100, 100);
-              const isComplete = day.total >= day.goal;
-              const isSelected = day.key === selectedDay.key;
-              return (
-                <li key={day.key}>
-                  <button
-                    type="button"
-                    className={`day-list-button${isSelected ? " selected" : ""}`}
-                    onClick={() => setSelectedDayKey(day.key)}
-                  >
-                    <div className="day-label">
-                      <strong>
-                        {index === 0
-                          ? t("common.today")
-                          : compactDate.format(day.date)}
-                      </strong>
-                      <small>
-                        {isComplete
-                          ? t("history.completed")
-                          : day.total
-                            ? t("history.keepGoing")
-                            : t("history.noRecord")}
-                      </small>
-                    </div>
-                    <div
-                      className={`day-progress${isComplete ? " complete" : ""}`}
-                    >
-                      <i style={{ width: `${ratio}%` }} />
-                    </div>
-                    <strong className="day-total">
-                      {day.total} <small>mL</small>
-                    </strong>
-                  </button>
-                </li>
-              );
-            })}
-        </ul>
-        {!activeDays.length ? (
-          <p className="inline-empty">{t("history.empty")}</p>
-        ) : null}
       </section>
 
       {dispatch && editingRecord ? (

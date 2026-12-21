@@ -276,8 +276,10 @@ describe("App drinking flow", () => {
     fireEvent.click(screen.getByRole("button", { name: "儲存個人設定" }));
     fireEvent.click(screen.getByRole("button", { name: /歷史/ }));
 
-    expect(screen.getByText("繼續保持")).toBeTruthy();
-    expect(screen.queryByText("已達標")).toBeNull();
+    expect(screen.getByText("已喝 600 / 目標 2350 mL")).toBeTruthy();
+    expect(
+      screen.getByRole("group", { name: "最近 7 天飲水圖表，共 0 天達標" }),
+    ).toBeTruthy();
   });
 
   it("可切換今日、歷史、設定三個主分頁", async () => {
