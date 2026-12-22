@@ -5,6 +5,7 @@ import {
   isSameLocalDay,
   toDateTimeLocal,
 } from "../appState";
+import BottomSheet from "../components/BottomSheet";
 import { useI18n } from "../i18n";
 import type { AppAction, DrinkRecord } from "../types";
 
@@ -101,20 +102,10 @@ export default function RecordDialog(props: RecordDialogProps) {
   }
 
   return (
-    <div
-      className="dialog-backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <section
-        className="bottom-sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="record-dialog-title"
-      >
-        <div className="sheet-handle" aria-hidden="true" />
+    <BottomSheet
+      labelledBy="record-dialog-title"
+      onClose={onClose}
+      header={
         <div className="sheet-heading">
           <div>
             <p className="overline">
@@ -133,65 +124,65 @@ export default function RecordDialog(props: RecordDialogProps) {
             ×
           </button>
         </div>
-
-        <form onSubmit={handleSubmit} noValidate>
-          <label className="field">
-            <span>{t("today.amount")}</span>
-            <span className="input-frame input-with-unit">
-              <input
-                min="1"
-                inputMode="numeric"
-                type="number"
-                value={amount}
-                onChange={(event) => setAmount(event.target.value)}
-              />
-              <small>mL</small>
-            </span>
-          </label>
-          <label className="field">
-            <span>{t("today.time")}</span>
-            <span className="input-frame datetime-input-frame">
-              <input
-                min={minDateTime}
-                max={maxDateTime}
-                type="datetime-local"
-                value={consumedAt}
-                onChange={(event) => setConsumedAt(event.target.value)}
-              />
-            </span>
-          </label>
-          {error ? (
-            <p className="form-error" role="alert">
-              {error}
-            </p>
-          ) : null}
-          <div className="dialog-actions">
-            {isCreate ? (
-              <button
-                className="secondary-button"
-                type="button"
-                onClick={onClose}
-              >
-                {t("common.cancel")}
-              </button>
-            ) : (
-              <button
-                className="danger-button"
-                type="button"
-                onClick={() => {
-                  dispatch({ type: "deleteRecord", id: props.record.id });
-                  onClose();
-                }}
-              >
-                {t("today.deleteRecord")}
-              </button>
-            )}
-            <button className="primary-button" type="submit">
-              {isCreate ? t("history.backfillSubmit") : t("common.saveChanges")}
+      }
+    >
+      <form onSubmit={handleSubmit} noValidate>
+        <label className="field">
+          <span>{t("today.amount")}</span>
+          <span className="input-frame input-with-unit">
+            <input
+              min="1"
+              inputMode="numeric"
+              type="number"
+              value={amount}
+              onChange={(event) => setAmount(event.target.value)}
+            />
+            <small>mL</small>
+          </span>
+        </label>
+        <label className="field">
+          <span>{t("today.time")}</span>
+          <span className="input-frame datetime-input-frame">
+            <input
+              min={minDateTime}
+              max={maxDateTime}
+              type="datetime-local"
+              value={consumedAt}
+              onChange={(event) => setConsumedAt(event.target.value)}
+            />
+          </span>
+        </label>
+        {error ? (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <div className="dialog-actions">
+          {isCreate ? (
+            <button
+              className="secondary-button"
+              type="button"
+              onClick={onClose}
+            >
+              {t("common.cancel")}
             </button>
-          </div>
-        </form>
-      </section>
-    </div>
+          ) : (
+            <button
+              className="danger-button"
+              type="button"
+              onClick={() => {
+                dispatch({ type: "deleteRecord", id: props.record.id });
+                onClose();
+              }}
+            >
+              {t("today.deleteRecord")}
+            </button>
+          )}
+          <button className="primary-button" type="submit">
+            {isCreate ? t("history.backfillSubmit") : t("common.saveChanges")}
+          </button>
+        </div>
+      </form>
+    </BottomSheet>
   );
 }
