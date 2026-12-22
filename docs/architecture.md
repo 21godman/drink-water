@@ -25,7 +25,7 @@
 不包含：
 
 - 帳號、跨裝置同步、資料匯出或備份。
-- GitHub Actions、CI 或自動部署。
+- Supabase（migration 與 Edge Functions）的自動部署。
 - 依每日飲水進度判斷的智慧提醒。
 
 ## 本機資料流
@@ -77,7 +77,7 @@ IndexedDB version 3 沿用原本的 object store。載入舊快照時，如果�
 ## GitHub Pages 發布與公開安全
 
 1. 原始碼放在 public `21godman/drink-water` repository，網站由 `gh-pages` branch 提供。
-2. 發布只在本機手動執行；指令會先完成 lint、測試與 `/drink-water/` base 的 production build，再推送 `dist/`。
+2. Push 到 `main` 時由 GitHub Actions 自動發布，也可在本機手動執行 `npm run deploy`；兩者都會先完成 lint、測試與 `/drink-water/` base 的 production build，再推送 `dist/`。
 3. 本機開發與一般 build 維持 `/` base，避免 GitHub Pages 子路徑影響本機流程。
 4. 網站使用 robots metadata 降低搜尋曝光，但所有前端程式與 `pages.dev` 類似的公開網站一樣，都不能保存任何秘密。
 5. 只有 Supabase URL、publishable key、VAPID public key 與 Turnstile site key 可進入前端；secret key、VAPID private key、Turnstile secret 與管理憑證只能存在受控後端。

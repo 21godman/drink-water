@@ -114,9 +114,15 @@ npm run supabase:deploy
 
 從註冊帳號、建立 Project 到手機實機驗證的完整步驟，請依 [`docs/web-push-setup.md`](docs/web-push-setup.md) 操作。
 
-## 手動發布到 GitHub Pages
+## 發布到 GitHub Pages
 
-這個 repository 使用 GitHub Pages 的 `gh-pages` branch，不使用 CI 或自動部署。首次發布前需先建立並 push 公開的 `21godman/drink-water` repository。
+Push 到 `main` 後，GitHub Actions（`.github/workflows/deploy.yml`）會自動執行 lint、完整測試與 build，全部通過才更新網站。
+
+Actions 需要在 GitHub repository 的 Settings → Secrets and variables → Actions → Variables 設定四個公開值：`VITE_SUPABASE_URL`、`VITE_SUPABASE_PUBLISHABLE_KEY`、`VITE_VAPID_PUBLIC_KEY`、`VITE_TURNSTILE_SITE_KEY`。缺少任何一個就不會發布。
+
+### 手動發布
+
+網站放在 GitHub Pages 的 `gh-pages` branch。首次發布前需先建立並 push 公開的 `21godman/drink-water` repository。
 
 確認 GitHub CLI 已登入、`origin` 指向正確 repository 後執行：
 
