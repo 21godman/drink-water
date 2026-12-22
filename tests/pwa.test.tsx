@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import PwaStatusBanner from "../src/PwaStatusBanner";
-import { PwaInstallCard } from "../src/SettingsView";
+import { PwaInstallCard } from "../src/views/SettingsView";
 import {
   detectIosInstallMode,
   isStandaloneDisplay,

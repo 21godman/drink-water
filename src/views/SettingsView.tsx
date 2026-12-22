@@ -1,5 +1,10 @@
 import { useEffect, useState, type Dispatch, type FormEvent } from "react";
-import { createId, getDailyGoal } from "../appState";
+import {
+  createId,
+  getDailyGoal,
+  getDayGoal,
+  isSameLocalDay,
+} from "../appState";
 import CloudReminderCard from "../CloudReminderCard";
 import type { CloudReminders } from "../cloudTypes";
 import {
@@ -234,7 +239,7 @@ export default function SettingsView({
     profile.customGoalMl ? String(profile.customGoalMl) : "",
   );
   const [profileStatus, setProfileStatus] = useState<
-    "invalid" | "updated" | null
+    "invalid" | "updated" | "goal-tomorrow" | null
   >(null);
   const [containerDialog, setContainerDialog] = useState<
     Container | "new" | null
@@ -248,7 +253,14 @@ export default function SettingsView({
     setWeight(String(profile.weightKg));
     setGoalMode(profile.goalMode);
     setCustomGoal(profile.customGoalMl ? String(profile.customGoalMl) : "");
-  }, [profile]);
+    // Compare values: every refresh from storage creates a new profile object,
+    // and that must not erase what the user is typing.
+  }, [
+    profile.heightCm,
+    profile.weightKg,
+    profile.goalMode,
+    profile.customGoalMl,
+  ]);
 
   const draftProfile: UserProfile = {
     heightCm: Number(height),
@@ -268,8 +280,14 @@ export default function SettingsView({
       setProfileStatus("invalid");
       return;
     }
+    const now = new Date();
+    const todayRecords = state.records.filter((record) =>
+      isSameLocalDay(record.consumedAt, now),
+    );
+    const startsTomorrow =
+      getDayGoal(todayRecords, draftProfile) !== getDailyGoal(draftProfile);
     dispatch({ type: "updateProfile", profile: draftProfile });
-    setProfileStatus("updated");
+    setProfileStatus(startsTomorrow ? "goal-tomorrow" : "updated");
   }
 
   return (
@@ -392,15 +410,17 @@ export default function SettingsView({
           <div className="settings-save-row">
             <span
               className={
-                profileStatus === "updated" ? "success-message" : "form-error"
+                profileStatus === "invalid" ? "form-error" : "success-message"
               }
               role={profileStatus === "invalid" ? "alert" : "status"}
             >
               {profileStatus
                 ? t(
-                    profileStatus === "updated"
-                      ? "settings.updated"
-                      : "settings.invalidProfile",
+                    profileStatus === "invalid"
+                      ? "settings.invalidProfile"
+                      : profileStatus === "goal-tomorrow"
+                        ? "settings.updatedGoalTomorrow"
+                        : "settings.updated",
                   )
                 : ""}
             </span>

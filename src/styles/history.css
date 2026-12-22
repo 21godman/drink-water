@@ -164,13 +164,17 @@
 }
 
 .chart-bar-star {
-  margin-bottom: 4px;
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
   color: var(--sun-gold);
   font-size: 0.78rem;
   line-height: 1;
 }
 
 .chart-bar-pill {
+  position: relative;
   width: min(72%, 28px);
   min-height: 6px;
   border-radius: 10px 10px 6px 6px;

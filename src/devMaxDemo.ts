@@ -1,4 +1,5 @@
 import { localDateKey } from "./appState";
+import type { CloudReminders } from "./cloudTypes";
 import type { AppState, DailyAquariumLog, DrinkRecord } from "./types";
 
 export function isDevMaxDemo(): boolean {
@@ -7,6 +8,35 @@ export function isDevMaxDemo(): boolean {
     typeof window !== "undefined" &&
     new URLSearchParams(window.location.search).get("demo") === "max"
   );
+}
+
+/** 展示模式專用的假雲端物件，避免動到這個瀏覽器真正的雲端身分。 */
+export function createDemoCloudReminders(): CloudReminders {
+  const noop = async () => undefined;
+  return {
+    configured: false,
+    loading: false,
+    busy: false,
+    membershipRole: null,
+    notificationPermission: "unsupported",
+    subscriptionActive: false,
+    serverSettings: null,
+    nextReminderAt: null,
+    cloudCleanupPending: false,
+    generatedInvite: null,
+    error: null,
+    redeemInvite: noop,
+    createInvite: async () => ({ code: "DEMO", expiresAt: "" }),
+    clearGeneratedInvite: () => undefined,
+    enableReminders: noop,
+    disableReminders: noop,
+    saveReminderSettings: noop,
+    testReminder: noop,
+    prepareCloudIdentityRemoval: () => false,
+    cancelCloudIdentityRemoval: () => undefined,
+    removeCloudIdentity: noop,
+    clearError: () => undefined,
+  };
 }
 
 export function createMaxAquariumDemoState(now = new Date()): AppState {

@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties, type Dispatch } from "react";
 import { computeAquariumStats } from "../aquarium";
-import { getDailyGoal, localDateKey } from "../appState";
+import { getDayGoal, localDateKey } from "../appState";
 import {
   HistoryCatBanner,
   RecordDropIcon,
@@ -24,8 +24,6 @@ type DayBucket = {
 };
 
 function buildSevenDays(state: AppState, reference: Date): DayBucket[] {
-  const currentGoal = getDailyGoal(state.profile!);
-
   return Array.from({ length: 7 }, (_, index) => {
     const date = new Date(reference);
     date.setHours(12, 0, 0, 0);
@@ -38,14 +36,13 @@ function buildSevenDays(state: AppState, reference: Date): DayBucket[] {
           new Date(second.consumedAt).getTime() -
           new Date(first.consumedAt).getTime(),
       );
-    const earliestRecord = records[records.length - 1];
 
     return {
       key,
       date,
       records,
       total: records.reduce((sum, record) => sum + record.amountMl, 0),
-      goal: earliestRecord?.goalMlAtTime ?? currentGoal,
+      goal: getDayGoal(records, state.profile!),
     };
   });
 }
@@ -76,8 +73,8 @@ export default function HistoryView({
     [locale],
   );
 
-  const dailyGoal = getDailyGoal(state.profile!);
   const days = useMemo(() => buildSevenDays(state, now), [state, todayKey]);
+  const dailyGoal = days[days.length - 1].goal;
   const average = Math.round(
     days.reduce((sum, day) => sum + day.total, 0) / days.length,
   );
@@ -186,13 +183,14 @@ export default function HistoryView({
                 onClick={() => setSelectedDayKey(day.key)}
               >
                 <span className="chart-bar-wrap" aria-hidden="true">
-                  {isComplete ? (
-                    <span className="chart-bar-star">★</span>
-                  ) : null}
                   <span
                     className={`chart-bar-pill${isComplete ? " complete" : ""}${day.total === 0 ? " empty" : ""}`}
                     style={{ height: `${heightPercent}%` }}
-                  />
+                  >
+                    {isComplete ? (
+                      <span className="chart-bar-star">★</span>
+                    ) : null}
+                  </span>
                 </span>
                 <span className="chart-day-label">{dayLabel}</span>
               </button>

@@ -10,6 +10,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "../src/App";
+import { useCountUp } from "../src/hooks/useCountUp";
 import { useDayRollover } from "../src/hooks/useDayRollover";
 import { clearAppState } from "../src/indexedDb";
 
@@ -28,6 +29,8 @@ afterEach(async () => {
   cleanup();
   localStorage.clear();
   vi.useRealTimers();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   await new Promise((resolve) => setTimeout(resolve, 25));
   await clearAppState();
 });
@@ -163,6 +166,85 @@ describe("UX upgrades", () => {
     });
 
     expect(result.current.todayKey).toBe("2026-12-21");
+  });
+
+  it("useDayRollover 在跨小時與切回前景時會更新時間", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 20, 11, 59, 50));
+
+    const { result } = renderHook(() => useDayRollover());
+    act(() => {
+      vi.advanceTimersByTime(15_000);
+    });
+    expect(result.current.now.getHours()).toBe(12);
+
+    // 背景中的計時器可能被暫停，切回前景時仍要補上。
+    vi.setSystemTime(new Date(2026, 11, 20, 21, 0, 0));
+    act(() => {
+      fireEvent.focus(window);
+    });
+    expect(result.current.now.getHours()).toBe(21);
+  });
+
+  it("useCountUp 第一格時間早於起點時，數字不會倒退", () => {
+    vi.stubEnv("MODE", "development");
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) =>
+      frames.push(callback),
+    );
+    vi.stubGlobal("cancelAnimationFrame", () => undefined);
+
+    const { result, rerender } = renderHook(({ target }) => useCountUp(target), {
+      initialProps: { target: 6000 },
+    });
+    rerender({ target: 7000 });
+    act(() => frames[0](performance.now() - 1_000));
+    expect(result.current).toBe(6000);
+    act(() => frames[1](performance.now() + 1_000));
+    expect(result.current).toBe(7000);
+  });
+
+  it("當天已有紀錄時調低目標，今日與水族箱都沿用當天目標並說明明天生效", async () => {
+    render(<App />);
+    await completeSetupWithPreset();
+    fireEvent.click(
+      screen.getByRole("button", { name: /隨行杯 500 mL，記錄喝水/ }),
+    );
+
+    const nav = screen.getByRole("navigation", { name: "主要導覽" });
+    fireEvent.click(within(nav).getByRole("button", { name: /設定/ }));
+    fireEvent.click(screen.getByRole("radio", { name: "自訂目標" }));
+    fireEvent.change(screen.getByRole("spinbutton", { name: /自訂每日目標/ }), {
+      target: { value: "500" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "儲存個人設定" }));
+    expect(screen.getByText(/新目標明天開始計算/)).toBeTruthy();
+
+    fireEvent.click(within(nav).getByRole("button", { name: /今日/ }));
+    expect(
+      screen.getByLabelText("今日已喝 500 mL，每日目標 2350 mL"),
+    ).toBeTruthy();
+    fireEvent.click(within(nav).getByRole("button", { name: /水族箱/ }));
+    expect(screen.getByText("今天再喝 1850 mL 就達標囉")).toBeTruthy();
+    fireEvent.click(within(nav).getByRole("button", { name: /歷史/ }));
+    expect(screen.getByText(/今日目標 2350/)).toBeTruthy();
+  });
+
+  it("切換視窗重新讀取資料時，設定頁保留尚未儲存的輸入", async () => {
+    render(<App />);
+    await completeSetupWithPreset();
+    const nav = screen.getByRole("navigation", { name: "主要導覽" });
+    fireEvent.click(within(nav).getByRole("button", { name: /設定/ }));
+    const height = screen.getByRole("spinbutton", {
+      name: /身高/,
+    }) as HTMLInputElement;
+    fireEvent.change(height, { target: { value: "188" } });
+
+    await act(async () => {
+      fireEvent.focus(window);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    });
+    expect(height.value).toBe("188");
   });
 
   it("歷史頁與設定頁皆顯示鯊魚貓陪伴卡片", async () => {

@@ -1,4 +1,5 @@
 import "fake-indexeddb/auto";
+import { existsSync } from "node:fs";
 import {
   cleanup,
   fireEvent,
@@ -21,6 +22,7 @@ import {
   defaultReminderSettings,
   initialState,
 } from "../src/appState";
+import { CAT_MOOD_IMAGE, SCENE_IMAGE } from "../src/components/BrandIllustrations";
 import { clearAppState, loadAppState, saveAppState } from "../src/indexedDb";
 import type { AppState, DrinkRecord } from "../src/types";
 
@@ -294,6 +296,55 @@ describe("Aquarium domain rules (達標解鎖、一天最多一隻、防刷水)"
     });
     expect(state.aquarium.equippedCompanionIds).not.toContain("clownfish_cat");
     expect(state.aquarium.equippedCompanionIds).not.toContain("penguin_cat");
+  });
+});
+
+describe("水族箱設定與圖片", () => {
+  it("達標天數暫時減少再恢復後，保留選過的海域與收起的夥伴", () => {
+    const now = new Date();
+    const progress: Record<string, { totalMl: number; goalMl: number }> = {};
+    for (let i = 1; i <= 4; i += 1) {
+      progress[dateKeyOffset(now, -i)] = { totalMl: 1000, goalMl: 1000 };
+    }
+    const today = makeRecord("today", 1000);
+    let state = makeOnboardedState({
+      aquarium: { ...defaultAquariumState, dailyProgress: progress },
+    });
+    state = appReducer(state, { type: "addRecord", record: today });
+    state = appReducer(state, {
+      type: "selectAquariumZone",
+      zoneId: "pastel_coral",
+    });
+    state = appReducer(state, {
+      type: "toggleAquariumCompanion",
+      companionId: "octopus_cat",
+    });
+    const before = state.aquarium;
+
+    state = appReducer(state, {
+      type: "updateRecord",
+      record: { ...today, amountMl: 200 },
+    });
+    // 海域暫時鎖住時，畫面退回陽光淺灘。
+    expect(computeAquariumStats(state.aquarium, now).activeZone).toBe(
+      "sunlit_shallows",
+    );
+
+    state = appReducer(state, { type: "updateRecord", record: today });
+    expect(state.aquarium).toEqual(before);
+    expect(computeAquariumStats(state.aquarium, now).activeZone).toBe(
+      "pastel_coral",
+    );
+  });
+
+  it("程式引用的插畫都存在於 public/", () => {
+    const paths = [
+      ...AQUARIUM_COMPANIONS.map((companion) => companion.image),
+      ...AQUARIUM_ZONES.flatMap((zone) => zone.backdropImage ?? []),
+      ...Object.values(CAT_MOOD_IMAGE),
+      ...Object.values(SCENE_IMAGE),
+    ];
+    expect(paths.filter((path) => !existsSync(`public/${path}`))).toEqual([]);
   });
 });
 

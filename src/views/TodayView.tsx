@@ -11,7 +11,7 @@ import {
 } from "../aquarium";
 import {
   createId,
-  getDailyGoal,
+  getDayGoal,
   isSameLocalDay,
   localDateKey,
 } from "../appState";
@@ -108,7 +108,6 @@ export default function TodayView({
     [locale],
   );
 
-  const dailyGoal = getDailyGoal(state.profile!);
   const todayRecords = useMemo(
     () =>
       state.records
@@ -120,6 +119,7 @@ export default function TodayView({
         ),
     [state.records, todayKey],
   );
+  const dailyGoal = getDayGoal(todayRecords, state.profile!);
   const total = todayRecords.reduce((sum, record) => sum + record.amountMl, 0);
   const percentage = Math.round((total / dailyGoal) * 100);
   const cappedPercentage = Math.min(percentage, 100);

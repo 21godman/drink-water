@@ -19,22 +19,22 @@ export const AQUARIUM_ZONES: readonly AquariumZoneDefinition[] = [
   {
     id: "sunlit_shallows",
     requiredCompanions: 0,
-    backdropImage: "art/zones/sunlit_shallows.jpg",
+    backdropImage: "art/zones/sunlit_shallows.webp",
   },
   {
     id: "pastel_coral",
     requiredCompanions: 3,
-    backdropImage: "art/zones/pastel_coral.jpg",
+    backdropImage: "art/zones/pastel_coral.webp",
   },
   {
     id: "emerald_kelp",
     requiredCompanions: 6,
-    // 待圖片配額重置後補產 art/zones/emerald_kelp.jpg 並於此熱替換
+    // 待圖片配額重置後補產 art/zones/emerald_kelp.webp 並於此熱替換
   },
   {
     id: "aurora_abyss",
     requiredCompanions: 9,
-    backdropImage: "art/zones/aurora_abyss.jpg",
+    backdropImage: "art/zones/aurora_abyss.webp",
   },
 ] as const;
 
@@ -64,57 +64,57 @@ export const AQUARIUM_COMPANIONS: readonly AquariumCompanionDefinition[] = [
   {
     id: "clownfish_cat",
     requiredDays: 1,
-    image: "art/companions/clownfish_cat.png",
+    image: "art/companions/clownfish_cat.webp",
   },
   {
     id: "turtle_cat",
     requiredDays: 3,
-    image: "art/companions/turtle_cat.png",
+    image: "art/companions/turtle_cat.webp",
   },
   {
     id: "octopus_cat",
     requiredDays: 5,
-    image: "art/companions/octopus_cat.png",
+    image: "art/companions/octopus_cat.webp",
   },
   {
     id: "orca_cat",
     requiredDays: 7,
-    image: "art/companions/orca_cat.png",
+    image: "art/companions/orca_cat.webp",
   },
   {
     id: "otter_cat",
     requiredDays: 10,
-    image: "art/companions/otter_cat.png",
+    image: "art/companions/otter_cat.webp",
   },
   {
     id: "seal_cat",
     requiredDays: 12,
-    image: "art/companions/seal_cat.png",
+    image: "art/companions/seal_cat.webp",
   },
   {
     id: "penguin_cat",
     requiredDays: 15,
-    image: "art/companions/penguin_cat.png",
+    image: "art/companions/penguin_cat.webp",
   },
   {
     id: "manta_cat",
     requiredDays: 18,
-    image: "art/companions/manta_cat.png",
+    image: "art/companions/manta_cat.webp",
   },
   {
     id: "dolphin_cat",
     requiredDays: 21,
-    image: "art/companions/dolphin_cat.png",
+    image: "art/companions/dolphin_cat.webp",
   },
   {
     id: "narwhal_cat",
     requiredDays: 25,
-    image: "art/companions/narwhal_cat.png",
+    image: "art/companions/narwhal_cat.webp",
   },
   {
     id: "aurora_whale_cat",
     requiredDays: 30,
-    image: "art/companions/aurora_whale_cat.png",
+    image: "art/companions/aurora_whale_cat.webp",
   },
 ] as const;
 
@@ -258,6 +258,8 @@ export type AquariumStats = {
   remainingDaysForNext: number;
   unlockedZones: AquariumZoneDefinition[];
   unlockedZoneIds: Set<AquariumZoneId>;
+  /** 目前可顯示的海域；使用者選的海域尚未解鎖時退回陽光淺灘 */
+  activeZone: AquariumZoneId;
   hasNewUnlock: boolean;
 };
 
@@ -301,6 +303,9 @@ export function computeAquariumStats(
   const unlockedZoneIds = new Set<AquariumZoneId>(
     unlockedZones.map((zone) => zone.id),
   );
+  const activeZone = unlockedZoneIds.has(aquarium.activeZone)
+    ? aquarium.activeZone
+    : defaultAquariumState.activeZone;
   const hasNewUnlock =
     unlockedCompanions.length > aquarium.lastSeenUnlockedCount;
 
@@ -317,6 +322,7 @@ export function computeAquariumStats(
     remainingDaysForNext,
     unlockedZones,
     unlockedZoneIds,
+    activeZone,
     hasNewUnlock,
   };
 }
@@ -345,18 +351,6 @@ export function reconcileAquariumProgress(
     }
   }
 
-  const nextDismissed = aquarium.dismissedCompanionIds.filter((id) =>
-    unlockedSet.has(id),
-  );
-  const unlockedZones = AQUARIUM_ZONES.filter(
-    (zone) => unlocked.length >= zone.requiredCompanions,
-  );
-  const activeZone = unlockedZones.some(
-    (zone) => zone.id === aquarium.activeZone,
-  )
-    ? aquarium.activeZone
-    : "sunlit_shallows";
-
   const lastSeenUnlockedCount = Math.min(
     Math.max(0, aquarium.lastSeenUnlockedCount),
     unlocked.length,
@@ -364,9 +358,11 @@ export function reconcileAquariumProgress(
 
   return {
     dailyProgress,
-    activeZone,
+    // Keep these choices even while locked, so they return after a correction.
+    // computeAquariumStats picks a zone that is safe to show.
+    activeZone: aquarium.activeZone,
     equippedCompanionIds: nextEquipped,
-    dismissedCompanionIds: nextDismissed,
+    dismissedCompanionIds: aquarium.dismissedCompanionIds,
     lastSeenUnlockedCount,
   };
 }

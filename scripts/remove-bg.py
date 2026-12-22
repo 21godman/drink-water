@@ -7,10 +7,14 @@
 
 用法:
   python3 scripts/remove-bg.py <input.jpg_or_png> <output.png> [size=640]
+
+需要 macOS 內建的 sips 轉檔。App 使用 WebP，去背後再轉一次：
+  cwebp -q 82 <output.png> -o <output.webp>
 """
 
 import collections
 import os
+import shutil
 import struct
 import subprocess
 import sys
@@ -267,6 +271,12 @@ def main():
     in_path = sys.argv[1]
     out_path = sys.argv[2]
     size = int(sys.argv[3]) if len(sys.argv) >= 4 else 640
+    if size < 1:
+        print("size must be at least 1", file=sys.stderr)
+        sys.exit(1)
+    if shutil.which("sips") is None:
+        print("This script needs the macOS 'sips' tool", file=sys.stderr)
+        sys.exit(1)
 
     with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp:
         tmp_png = tmp.name
@@ -276,7 +286,6 @@ def main():
             ["sips", "-s", "format", "png", in_path, "--out", tmp_png],
             check=True,
             stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
         )
         w, h, rgba = read_png_rgba(tmp_png)
         remove_background_flood_fill(w, h, rgba)

@@ -32,7 +32,8 @@ export function useCountUp(target: number, durationMs = 380): number {
 
     const tick = (now: number) => {
       const elapsed = now - startTime;
-      const progress = Math.min(elapsed / durationMs, 1);
+      // The first frame can carry a timestamp from before startTime.
+      const progress = Math.max(0, Math.min(elapsed / durationMs, 1));
       const eased = 1 - Math.pow(1 - progress, 3);
       const nextValue = Math.round(from + (target - from) * eased);
       currentRef.current = nextValue;

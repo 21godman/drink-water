@@ -23,18 +23,18 @@ function assetUrl(relativePath: string): string {
  * 對應 public/art/ 中的 6 張獨立、真正透明去背鯊魚貓插畫（貓福珊迪風格）。
  */
 export const CAT_MOOD_IMAGE: Record<CatMood, string> = {
-  thirsty: "art/cat-thirsty.png",
-  sipping: "art/cat-sipping.png",
-  happy: "art/cat-happy.png",
-  drinking: "art/cat-drinking.png",
-  celebrating: "art/cat-celebrating.png",
+  thirsty: "art/cat-thirsty.webp",
+  sipping: "art/cat-sipping.webp",
+  happy: "art/cat-happy.webp",
+  drinking: "art/cat-drinking.webp",
+  celebrating: "art/cat-celebrating.webp",
 };
 
 export const SCENE_IMAGE = {
-  onboarding: "art/cat-sipping.png",
-  empty: "art/cat-thirsty.png",
-  history: "art/cat-happy.png",
-  settings: "art/cat-settings.png",
+  onboarding: "art/cat-sipping.webp",
+  empty: "art/cat-thirsty.webp",
+  history: "art/cat-happy.webp",
+  settings: "art/cat-settings.webp",
 };
 
 /** 乾淨純粹的一般水滴徽章 */

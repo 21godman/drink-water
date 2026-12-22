@@ -7,6 +7,7 @@ import {
 import type {
   AppAction,
   AppState,
+  DrinkRecord,
   ReminderSettings,
   UserProfile,
 } from "./types";
@@ -36,6 +37,21 @@ export function getDailyGoal(profile: UserProfile): number {
 
   // A goal that rounds to 0 would make every new record invalid.
   return Math.max(1, Math.round(goalMl));
+}
+
+// The first record of a day locks that day's goal, so changing the goal later
+// only affects days that have no records yet.
+export function getDayGoal(
+  dayRecords: readonly DrinkRecord[],
+  profile: UserProfile,
+): number {
+  let first: DrinkRecord | undefined;
+  for (const record of dayRecords) {
+    if (!first || new Date(record.consumedAt) < new Date(first.consumedAt)) {
+      first = record;
+    }
+  }
+  return first?.goalMlAtTime ?? getDailyGoal(profile);
 }
 
 export function localDateKey(date: Date): string {

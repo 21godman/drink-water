@@ -8,7 +8,11 @@ import {
   NavSettingsIcon,
   NavTodayIcon,
 } from "./components/BrandIllustrations";
-import { createMaxAquariumDemoState, isDevMaxDemo } from "./devMaxDemo";
+import {
+  createDemoCloudReminders,
+  createMaxAquariumDemoState,
+  isDevMaxDemo,
+} from "./devMaxDemo";
 import { useDayRollover } from "./hooks/useDayRollover";
 import { I18nProvider, useI18n } from "./i18n";
 import PwaStatusBanner from "./PwaStatusBanner";
@@ -217,11 +221,7 @@ function DevMaxDemoApp() {
     undefined,
     createMaxAquariumDemoState,
   );
-  const cloud = useCloudReminders({
-    isInstalled: pwa.isInstalled,
-    isOnline: pwa.isOnline,
-    language: state.language,
-  });
+  const [cloud] = useState(createDemoCloudReminders);
   const demoPersistentState: ReturnType<typeof usePersistentAppState> = {
     state,
     dispatch,

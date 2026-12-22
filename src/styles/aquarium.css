@@ -1,4 +1,4 @@
-/* 水族箱分頁與 12 隻神秘頭套貓咪圖鑑 */
+/* 水族箱分頁與 11 隻神秘頭套貓咪圖鑑 */
 .aquarium-count-pill {
   display: inline-flex;
   align-items: center;
@@ -375,61 +375,6 @@
 .tap-bubbles i:nth-child(2) { margin-left: 6px; width: 7px; height: 7px; animation-delay: 80ms; }
 .tap-bubbles i:nth-child(3) { margin-left: 16px; width: 11px; height: 11px; animation-delay: 140ms; }
 
-/* 海底沙丘與水草 */
-.aquarium-seabed {
-  position: absolute;
-  z-index: 3;
-  inset: auto 0 0 0;
-  width: 100%;
-  height: 70px;
-  pointer-events: none;
-}
-
-.zone-sunlit_shallows .seabed-back { fill: rgba(226, 206, 172, 0.72); }
-.zone-sunlit_shallows .seabed-front { fill: #ead8b8; }
-.zone-sunlit_shallows .seabed-kelp { stroke: #5a9c7d; }
-.zone-sunlit_shallows .seabed-kelp-soft { stroke: #79b898; }
-.zone-sunlit_shallows .seabed-pebble { fill: #cbb593; }
-
-.zone-pastel_coral .seabed-back { fill: rgba(235, 186, 174, 0.62); }
-.zone-pastel_coral .seabed-front { fill: #ebd3be; }
-.zone-pastel_coral .seabed-kelp { stroke: #d9827b; }
-.zone-pastel_coral .seabed-kelp-soft { stroke: #ebada3; }
-.zone-pastel_coral .seabed-pebble { fill: #c99d95; }
-
-.zone-emerald_kelp .seabed-back { fill: rgba(54, 118, 108, 0.7); }
-.zone-emerald_kelp .seabed-front { fill: #3b7c74; }
-.zone-emerald_kelp .seabed-kelp { stroke: #255a53; }
-.zone-emerald_kelp .seabed-kelp-soft { stroke: #4c9c8c; }
-.zone-emerald_kelp .seabed-pebble { fill: #6fa79e; }
-
-.zone-aurora_abyss .seabed-back { fill: rgba(34, 56, 92, 0.8); }
-.zone-aurora_abyss .seabed-front { fill: #1c2e4f; }
-.zone-aurora_abyss .seabed-kelp { stroke: #50afa6; }
-.zone-aurora_abyss .seabed-kelp-soft { stroke: #7891d8; }
-.zone-aurora_abyss .seabed-pebble { fill: #3e5b8a; }
-
-.aquarium-empty-hint,
-.aquarium-tap-hint {
-  position: absolute;
-  z-index: 9;
-  bottom: 10px;
-  left: 50%;
-  max-width: calc(100% - 28px);
-  margin: 0;
-  padding: 5px 12px;
-  border-radius: var(--radius-pill);
-  color: var(--ink);
-  background: rgba(255, 253, 248, 0.88);
-  font-size: 0.73rem;
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-
 /* 下一位神秘夥伴進度卡與海底背景切換 */
 .aquarium-progress-card {
   margin-top: 16px;
@@ -630,7 +575,7 @@
   line-height: 1.2;
 }
 
-/* 12 隻海洋頭套貓咪圖鑑 */
+/* 11 隻海洋頭套貓咪圖鑑 */
 .aquarium-rule-note {
   margin: -4px 0 14px;
   color: var(--ink-muted);

@@ -13,7 +13,7 @@
 - 水彩鯊魚貓主題、動態水波英雄卡、自訂容量記水、Undo 復原提示、歷史補記與跨午夜自動切換日期。
 - 每筆紀錄的歷史目標快照與原生互動七日趨勢圖。
 - Web App Manifest、安裝圖示與 production Service Worker。
-- App shell 靜態資源預快取、離線重新啟動與手動版本更新提示。
+- App shell 靜態資源預快取、離線重新啟動與自動版本更新。
 - Chromium 安裝入口，以及 iOS Safari「加入主畫面」指引。
 - Public GitHub repository 與手動發布的 GitHub Pages HTTPS 網站。
 - 可開關的本機提醒偏好，以及每天開始、結束時間與 30／60／90 分鐘間隔。
@@ -44,12 +44,12 @@
 
 舊快照自動補上 `revision: 0`、`resetId: "legacy"`。資料庫使用 version 3：version 2 的舊程式不認得 `aquarium`，保存時會把它洗掉，所以升版讓舊程式無法再開啟或寫入。代價是退回舊版 App 時會打不開資料（資料仍在，換回新版即可讀取）；之後若新增舊程式會遺失的資料，也要再升版。載入缺少 `aquarium` 欄位的舊版快照時，`normalizeAppState` 會透過 `createAquariumStateFromRecords` 自動回溯計算現有 7 天內的非示範紀錄並裝備前 6 隻已解鎖夥伴。`aquarium` 有不合法內容時，`repairAquariumState` 只移除壞掉的部分，缺少的日期再用現有紀錄補回，不會擋下整個 App。升級時若有舊頁面占用，先關閉其他舊分頁／PWA 視窗，再重新開啟新版；不要清除瀏覽器資料。
 
-喝水紀錄的 `goalMlAtTime` 保存建立當下的目標，同一天使用第一筆紀錄的目標判斷是否達標。舊版以 `isDemo` 標記的示範紀錄會在載入時移除，真實紀錄不受影響。
+喝水紀錄的 `goalMlAtTime` 保存建立當下的目標，同一天使用第一筆紀錄的目標判斷是否達標；今日、水族箱與歷史頁都透過 `getDayGoal` 取得同一個目標，當天已有紀錄時，新目標從隔天開始計算。舊版以 `isDemo` 標記的示範紀錄會在載入時移除，真實紀錄不受影響。
 
 水族箱進度保存在 `AppState.aquarium`（`dailyProgress`、`activeZone`、`equippedCompanionIds`、`dismissedCompanionIds`、`lastSeenUnlockedCount`）：
 - 每次 `addRecord`／`updateRecord`／`deleteRecord` 都由 `syncAquariumForDates` 從該日剩餘的 `records` 重新聚合 `{ totalMl, goalMl }`，避免透過新增後復原／刪除刷達標天數。
 - 只有 `totalMl >= goalMl` 且 `goalMl > 0` 的日曆日計入 `completedDays`，同一天喝超過 100% 仍只算 1 天，確保一天最多解鎖 1 隻角色（門檻：`1, 3, 5, 7, 10, 12, 15, 18, 21, 25, 30`）。
-- 4 種海底背景依已解鎖隻數（`0, 3, 6, 9`）解鎖；水族箱同時最多展示 6 隻，手動收起的夥伴記錄在 `dismissedCompanionIds` 中不會被自動塞回。
+- 4 種海底背景依已解鎖隻數（`0, 3, 6, 9`）解鎖；水族箱同時最多展示 6 隻，手動收起的夥伴記錄在 `dismissedCompanionIds` 中不會被自動塞回。達標天數暫時減少時仍保留選過的海域與收起的夥伴，只在顯示時退回已解鎖的海域。
 - 未解鎖角色於 UI 與無障礙屬性中皆隱藏真實名稱與介紹，圖片以純黑剪影（`brightness(0) saturate(0)`）呈現並停用拖曳與指標互動。
 - 今日頁、水族箱頁與歷史頁的連勝天數統一由 `computeAquariumStats` 計算，可正確跨超過 7 天。
 
@@ -71,7 +71,7 @@ IndexedDB version 3 沿用原本的 object store。載入舊快照時，如果�
 2. 首次線上開啟後，Service Worker 預先快取 App shell、樣式與圖示，之後可離線重新載入前端入口。
 3. 喝水資料仍只由 IndexedDB 管理，不會寫入 Cache Storage，也不會使用 localStorage 備份。
 4. localStorage 只保存「已關閉主動安裝提示」與待雲端清理時間；後者不包含 JWT、Push endpoint 或喝水資料，Supabase session 仍由 Auth SDK 自己管理。
-5. 新 Service Worker 下載完成後先等待；使用者選擇「立即更新」才啟用並重新載入頁面。
+5. 新 Service Worker 下載完成後會自動啟用並重新載入頁面，不需要使用者操作。
 6. 全域狀態提示依序處理 IndexedDB 保存錯誤、版本更新、離線與安裝，避免多個訊息同時競爭畫面。
 
 ## GitHub Pages 發布與公開安全

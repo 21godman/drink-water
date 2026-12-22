@@ -1,5 +1,5 @@
 import { useEffect, useMemo, type Dispatch } from "react";
-import { getDailyGoal, isSameLocalDay } from "../appState";
+import { getDayGoal, isSameLocalDay } from "../appState";
 import {
   AQUARIUM_COMPANIONS,
   AQUARIUM_ZONES,
@@ -46,10 +46,14 @@ export default function AquariumView({
     }
   }, [dispatch, stats.hasNewUnlock]);
 
-  const dailyGoal = getDailyGoal(state.profile!);
-  const todayTotal = state.records
-    .filter((record) => isSameLocalDay(record.consumedAt, now))
-    .reduce((sum, record) => sum + record.amountMl, 0);
+  const todayRecords = state.records.filter((record) =>
+    isSameLocalDay(record.consumedAt, now),
+  );
+  const dailyGoal = getDayGoal(todayRecords, state.profile!);
+  const todayTotal = todayRecords.reduce(
+    (sum, record) => sum + record.amountMl,
+    0,
+  );
   const todayPercentage = Math.round((todayTotal / dailyGoal) * 100);
   const todayRemaining = Math.max(dailyGoal - todayTotal, 0);
 
@@ -63,7 +67,7 @@ export default function AquariumView({
           : "thirsty";
 
   const activeZoneName = t(
-    `aquarium.zone.${state.aquarium.activeZone}.name` as TranslationKey,
+    `aquarium.zone.${stats.activeZone}.name` as TranslationKey,
   );
   const equippedIds = state.aquarium.equippedCompanionIds;
   const isSlotsFull = equippedIds.length >= MAX_EQUIPPED_COMPANIONS;
@@ -132,7 +136,7 @@ export default function AquariumView({
       </section>
 
       <AquariumStage
-        activeZone={state.aquarium.activeZone}
+        activeZone={stats.activeZone}
         equippedCompanionIds={equippedIds}
         mood={mood}
       />
@@ -197,7 +201,7 @@ export default function AquariumView({
         >
           {AQUARIUM_ZONES.map((zone) => {
             const isUnlocked = stats.unlockedZoneIds.has(zone.id);
-            const isActive = state.aquarium.activeZone === zone.id;
+            const isActive = stats.activeZone === zone.id;
             const zoneLabel = t(
               `aquarium.zone.${zone.id}.name` as TranslationKey,
             );
