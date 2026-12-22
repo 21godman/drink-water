@@ -9,11 +9,11 @@ self.addEventListener("push", (event) => {
   }
 
   const title =
-    typeof payload.title === "string" ? payload.title : "喝水時間到了";
+    typeof payload.title === "string" ? payload.title : "鯊魚貓探頭了 🦈";
   const body =
     typeof payload.body === "string"
       ? payload.body
-      : "補充一杯水，照顧今天的自己";
+      : "你再不喝水，牠就要游出來敲你螢幕囉";
   const targetUrl = new URL(
     typeof payload.url === "string" ? payload.url : "./",
     self.registration.scope,
