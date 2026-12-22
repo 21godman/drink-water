@@ -28,6 +28,17 @@ describe("hydration state", () => {
     ).toBe(2800);
   });
 
+  it("每日目標四捨五入後至少為 1 mL", () => {
+    expect(
+      getDailyGoal({
+        heightCm: 170,
+        weightKg: 65,
+        goalMode: "custom",
+        customGoalMl: 0.4,
+      }),
+    ).toBe(1);
+  });
+
   it("可切換 App 語言", () => {
     expect(
       appReducer(initialState, { type: "setLanguage", language: "en" })

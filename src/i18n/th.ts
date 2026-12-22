@@ -72,7 +72,7 @@ export const th: TranslationTable = {
   "today.customPresetHint": "ปริมาณที่ใช้บ่อย",
   "today.customLabel": "ปริมาณน้ำ",
   "today.customSubmit": "เพิ่มบันทึก",
-  "today.customInvalid": "กรอกปริมาณที่มากกว่า 0",
+  "today.customInvalid": "กรอกปริมาณอย่างน้อย 1 mL",
   "today.undoLogged": "บันทึก {{name}} +{{amount}} mL แล้ว",
   "today.undoAction": "เลิกทำ",
   "today.timelineEyebrow": "ลำดับเวลา",

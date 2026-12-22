@@ -171,7 +171,14 @@ export function isAppState(value: unknown): value is AppState {
   );
 }
 
-function normalizeAppState(value: unknown): AppState | null {
+// One unreadable record must not lock the user out of all their other data.
+function dropInvalidRecords(value: unknown): unknown {
+  if (!isObject(value) || !Array.isArray(value.records)) return value;
+  return { ...value, records: value.records.filter(isDrinkRecord) };
+}
+
+function normalizeAppState(storedValue: unknown): AppState | null {
+  const value = dropInvalidRecords(storedValue);
   if (!isAppStateBase(value)) return null;
   const reminderSettings = "reminderSettings" in value
     ? value.reminderSettings
@@ -314,6 +321,13 @@ export async function loadAppState(): Promise<AppState | null> {
   return (await loadAppSnapshot()).state;
 }
 
+function hasStorableRecord(action: PersistentAction): boolean {
+  return (
+    (action.type !== "addRecord" && action.type !== "updateRecord") ||
+    isDrinkRecord(action.record)
+  );
+}
+
 export function commitAppActions(
   actions: readonly PersistentAction[],
   expectedResetId: string,
@@ -322,7 +336,9 @@ export function commitAppActions(
     const snapshot = snapshotFromStored(stored);
     // A clear in another tab invalidates every operation from the old session.
     if (snapshot.resetId !== expectedResetId) return snapshot;
-    const state = actions.reduce(appReducer, snapshot.state ?? initialState);
+    const state = actions
+      .filter(hasStorableRecord)
+      .reduce(appReducer, snapshot.state ?? initialState);
     return {
       ...snapshot,
       state: { ...state, records: pruneExpiredRecords(state.records) },

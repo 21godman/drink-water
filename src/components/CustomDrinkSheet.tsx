@@ -18,12 +18,12 @@ export default function CustomDrinkSheet({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const parsed = Number(amount);
-    if (!Number.isFinite(parsed) || parsed <= 0) {
+    const amountMl = Math.round(Number(amount));
+    if (!Number.isFinite(amountMl) || amountMl < 1) {
       setError(t("today.customInvalid"));
       return;
     }
-    onAdd(Math.round(parsed));
+    onAdd(amountMl);
     onClose();
   }
 

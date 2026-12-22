@@ -2,7 +2,9 @@ import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   clearAppState,
+  commitAppActions,
   isAppState,
+  loadAppSnapshot,
   loadAppState,
   openDatabase,
   pruneExpiredRecords,
@@ -82,6 +84,39 @@ describe("IndexedDB persistence", () => {
     database.close();
 
     await expect(loadAppState()).rejects.toThrow("本機資料格式不正確");
+  });
+
+  it("載入時只移除 0 mL 的壞紀錄，其他資料照常保留", async () => {
+    const now = Date.now();
+    const good = record("good", new Date(now - 2000).toISOString());
+    const bad = {
+      ...record("bad", new Date(now - 1000).toISOString()),
+      amountMl: 0,
+    };
+    await saveAppState({ ...savedState, records: [good, bad] });
+
+    const loaded = await loadAppSnapshot();
+    expect(loaded.state).toEqual({ ...savedState, records: [good] });
+
+    // 清理結果已寫回，再次載入不需要重新修復。
+    expect((await loadAppSnapshot()).revision).toBe(loaded.revision);
+  });
+
+  it("寫入時忽略 0 mL 的新增與修改，不影響既有紀錄", async () => {
+    const good = record("good", new Date(Date.now() - 1000).toISOString());
+    await saveAppState({ ...savedState, records: [good] });
+    const { resetId } = await loadAppSnapshot();
+
+    const committed = await commitAppActions(
+      [
+        { type: "addRecord", record: { ...good, id: "bad", amountMl: 0 } },
+        { type: "updateRecord", record: { ...good, amountMl: 0 } },
+      ],
+      resetId,
+    );
+
+    expect(committed.state?.records).toEqual([good]);
+    expect((await loadAppState())?.records).toEqual([good]);
   });
 
   it("驗證 AppState 必須包含有效 profile 與容器", () => {

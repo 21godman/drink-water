@@ -70,7 +70,7 @@ export const zhTW = {
   "today.customPresetHint": "常用一口或一杯",
   "today.customLabel": "這次喝了多少",
   "today.customSubmit": "加入紀錄",
-  "today.customInvalid": "請輸入大於 0 的容量。",
+  "today.customInvalid": "請輸入至少 1 mL 的容量。",
   "today.undoLogged": "已記錄 {{name}} +{{amount}} mL",
   "today.undoAction": "復原",
   "today.timelineEyebrow": "時間軸",

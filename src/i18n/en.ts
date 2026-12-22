@@ -72,7 +72,7 @@ export const en: TranslationTable = {
   "today.customPresetHint": "Quick amounts",
   "today.customLabel": "Amount",
   "today.customSubmit": "Add record",
-  "today.customInvalid": "Enter an amount greater than 0.",
+  "today.customInvalid": "Enter at least 1 mL.",
   "today.undoLogged": "Logged {{name}} +{{amount}} mL",
   "today.undoAction": "Undo",
   "today.timelineEyebrow": "Timeline",

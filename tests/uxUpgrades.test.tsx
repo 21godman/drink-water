@@ -105,6 +105,24 @@ describe("UX upgrades", () => {
     expect(screen.getByText(/已記錄 自訂容量 \+350 mL/)).toBeTruthy();
   });
 
+  it("自訂容量四捨五入後不足 1 mL 時顯示錯誤，不會寫入紀錄", async () => {
+    render(<App />);
+    await completeSetupWithPreset();
+
+    fireEvent.click(screen.getByRole("button", { name: /自訂容量/ }));
+    const dialog = screen.getByRole("dialog", { name: "記錄自訂水量" });
+    fireEvent.change(within(dialog).getByRole("spinbutton"), {
+      target: { value: "0.35" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "加入紀錄" }));
+
+    expect(within(dialog).getByRole("alert").textContent).toBe(
+      "請輸入至少 1 mL 的容量。",
+    );
+    expect(screen.getByLabelText(/今日已喝 0 mL/)).toBeTruthy();
+    expect(screen.queryByText(/已記錄 自訂容量/)).toBeNull();
+  });
+
   it("歷史頁可點擊前一天柱狀圖並補記過去 6 天內的紀錄", async () => {
     render(<App />);
     await completeSetupWithPreset();

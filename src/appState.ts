@@ -29,11 +29,13 @@ export const initialState: AppState = {
 };
 
 export function getDailyGoal(profile: UserProfile): number {
-  if (profile.goalMode === "custom" && profile.customGoalMl) {
-    return Math.round(profile.customGoalMl);
-  }
+  const goalMl =
+    profile.goalMode === "custom" && profile.customGoalMl
+      ? profile.customGoalMl
+      : (profile.heightCm + profile.weightKg) * 10;
 
-  return Math.round((profile.heightCm + profile.weightKg) * 10);
+  // A goal that rounds to 0 would make every new record invalid.
+  return Math.max(1, Math.round(goalMl));
 }
 
 export function localDateKey(date: Date): string {
