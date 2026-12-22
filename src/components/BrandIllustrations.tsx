@@ -433,3 +433,13 @@ export function DataBoxIcon() {
     </svg>
   );
 }
+
+export function InviteDeviceIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="4" y="6.5" width="11" height="14" rx="2.8" fill={WATER_LIGHT} stroke={INK} strokeWidth="2" />
+      <path d="M9.5 11.5H19.5M19.5 11.5L16.8 8.8M19.5 11.5L16.8 14.2" stroke={INK} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="9.5" cy="17.2" r="1.2" fill={APRICOT} />
+    </svg>
+  );
+}

@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defaultReminderSettings } from "../src/appState";
-import CloudReminderCard from "../src/CloudReminderCard";
+import CloudReminderCard, { OwnerInviteCard } from "../src/CloudReminderCard";
 import type { CloudReminders } from "../src/cloudTypes";
 import {
   clearPendingCloudCleanup,
@@ -284,40 +284,44 @@ describe("CloudReminderCard", () => {
     });
   });
 
-  it("只有 owner 顯示產生邀請碼操作", () => {
+  it("邀請其他裝置獨立成卡片，且只有 owner 顯示", () => {
     const createInvite = vi.fn().mockResolvedValue({
       code: "ABCD-EF12-3456-789A-BCDE",
       expiresAt: "2026-07-27T00:00:00.000Z",
     });
     const { rerender } = render(
-      <CloudReminderCard
-        settings={defaultReminderSettings}
-        dispatch={vi.fn()}
-        cloud={cloud({ membershipRole: "owner", createInvite })}
-        pwa={{
-          canInstall: false,
-          installMode: "none",
-          install: vi.fn(),
-          isInstalled: true,
-        }}
-      />,
+      <>
+        <CloudReminderCard
+          settings={defaultReminderSettings}
+          dispatch={vi.fn()}
+          cloud={cloud({ membershipRole: "owner", createInvite })}
+          pwa={{
+            canInstall: false,
+            installMode: "none",
+            install: vi.fn(),
+            isInstalled: true,
+          }}
+        />
+        <OwnerInviteCard
+          cloud={cloud({ membershipRole: "owner", createInvite })}
+        />
+      </>,
     );
+
+    const reminderCard = screen
+      .getByRole("heading", { name: "喝水提醒" })
+      .closest("section")!;
+    const inviteCard = screen
+      .getByRole("heading", { name: "邀請其他裝置" })
+      .closest("section")!;
+    expect(reminderCard).not.toBe(inviteCard);
+    expect(reminderCard.contains(inviteCard)).toBe(false);
 
     fireEvent.click(screen.getByRole("button", { name: "產生邀請碼" }));
     expect(createInvite).toHaveBeenCalledTimes(1);
 
     rerender(
-      <CloudReminderCard
-        settings={defaultReminderSettings}
-        dispatch={vi.fn()}
-        cloud={cloud({ membershipRole: "member" })}
-        pwa={{
-          canInstall: false,
-          installMode: "none",
-          install: vi.fn(),
-          isInstalled: true,
-        }}
-      />,
+      <OwnerInviteCard cloud={cloud({ membershipRole: "member" })} />,
     );
     expect(screen.queryByRole("button", { name: "產生邀請碼" })).toBeNull();
   });

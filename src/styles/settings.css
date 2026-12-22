@@ -234,14 +234,12 @@
   background: var(--water-wash);
 }
 
-.cloud-step-card strong,
-.owner-invite-panel strong {
+.cloud-step-card strong {
   color: var(--ink);
   font-size: var(--text-sm);
 }
 
-.cloud-step-card p,
-.owner-invite-panel p {
+.cloud-step-card p {
   margin: 0;
   color: var(--ink-soft);
   font-size: var(--text-xs);
@@ -271,19 +269,14 @@
   font-size: var(--text-xs);
 }
 
-.owner-invite-panel {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--hairline);
+.owner-invite-card {
+  display: grid;
+  gap: 14px;
 }
 
-.owner-invite-panel > div {
-  display: grid;
-  gap: 3px;
+.owner-invite-card .form-error,
+.owner-invite-card .success-message {
+  margin: 0;
 }
 
 .invite-code-dialog {

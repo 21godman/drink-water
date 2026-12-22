@@ -7,6 +7,7 @@ export {
   EmptyStateCat,
   HistoryCatBanner,
   InstallPhoneIcon,
+  InviteDeviceIcon,
   LanguageIcon,
   NavHistoryIcon,
   NavSettingsIcon,

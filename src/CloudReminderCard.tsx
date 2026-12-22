@@ -5,7 +5,7 @@ import {
   type Dispatch,
   type FormEvent,
 } from "react";
-import { ReminderBellIcon } from "./CatIllustrations";
+import { InviteDeviceIcon, ReminderBellIcon } from "./CatIllustrations";
 import type { CloudReminders } from "./cloudTypes";
 import { isCompleteInviteCode, normalizeInviteCode } from "./cloudUtils";
 import { translate, useI18n } from "./i18n";
@@ -335,16 +335,6 @@ export default function CloudReminderCard({
     }
   }
 
-  async function createInvite() {
-    setMessage("");
-    setMessageIsError(false);
-    try {
-      await cloud.createInvite();
-    } catch {
-      // The cloud hook exposes a stable reader-facing error below.
-    }
-  }
-
   async function testReminder() {
     setMessage("");
     setMessageIsError(false);
@@ -353,18 +343,6 @@ export default function CloudReminderCard({
       setMessage(t("reminder.testSent"));
     } catch {
       // The cloud hook exposes a stable reader-facing error below.
-    }
-  }
-
-  async function copyInvite() {
-    if (!cloud.generatedInvite) return;
-    try {
-      await navigator.clipboard.writeText(cloud.generatedInvite.code);
-      setMessage(t("reminder.inviteCopied"));
-      setMessageIsError(false);
-    } catch {
-      setMessage(t("reminder.copyFailed"));
-      setMessageIsError(true);
     }
   }
 
@@ -544,28 +522,100 @@ export default function CloudReminderCard({
               ? t("reminder.permissionDenied")
               : t("reminder.timezone", { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" })}
           </p>
-
-          {cloud.membershipRole === "owner" ? (
-            <div className="owner-invite-panel">
-              <div>
-                <strong>{t("reminder.inviteOthers")}</strong>
-                <p>{t("reminder.inviteExpiry")}</p>
-              </div>
-              <button
-                className="text-button"
-                disabled={cloud.busy}
-                type="button"
-                onClick={() => void createInvite()}
-              >
-                {t("reminder.createInvite")}
-              </button>
-            </div>
-          ) : null}
         </>
       )}
 
       {displayedError && !cloud.membershipRole ? (
         <p className="form-error" role="alert">{displayedError}</p>
+      ) : null}
+    </section>
+  );
+}
+
+export function OwnerInviteCard({
+  cloud,
+}: {
+  cloud: Pick<
+    CloudReminders,
+    | "configured"
+    | "loading"
+    | "busy"
+    | "membershipRole"
+    | "generatedInvite"
+    | "createInvite"
+    | "clearGeneratedInvite"
+  >;
+}) {
+  const { locale, t } = useI18n();
+  const [message, setMessage] = useState("");
+  const [messageIsError, setMessageIsError] = useState(false);
+
+  if (!cloud.configured || cloud.loading || cloud.membershipRole !== "owner") {
+    return null;
+  }
+
+  async function createInvite() {
+    setMessage("");
+    setMessageIsError(false);
+    try {
+      await cloud.createInvite();
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : t("cloud.createFailed"),
+      );
+      setMessageIsError(true);
+    }
+  }
+
+  async function copyInvite() {
+    if (!cloud.generatedInvite) return;
+    try {
+      await navigator.clipboard.writeText(cloud.generatedInvite.code);
+      setMessage(t("reminder.inviteCopied"));
+      setMessageIsError(false);
+    } catch {
+      setMessage(t("reminder.copyFailed"));
+      setMessageIsError(true);
+    }
+  }
+
+  function closeInvite() {
+    setMessage("");
+    setMessageIsError(false);
+    cloud.clearGeneratedInvite();
+  }
+
+  return (
+    <section
+      className="settings-card owner-invite-card"
+      aria-labelledby="invite-devices-title"
+    >
+      <div className="settings-heading">
+        <span className="settings-icon" aria-hidden="true">
+          <InviteDeviceIcon />
+        </span>
+        <div>
+          <h2 id="invite-devices-title">{t("reminder.inviteOthers")}</h2>
+          <p>{t("reminder.inviteExpiry")}</p>
+        </div>
+      </div>
+
+      <button
+        className="secondary-button full-width-button"
+        disabled={cloud.busy}
+        type="button"
+        onClick={() => void createInvite()}
+      >
+        {cloud.busy ? t("reminder.processing") : t("reminder.createInvite")}
+      </button>
+
+      {message && !cloud.generatedInvite ? (
+        <p
+          className={messageIsError ? "form-error" : "success-message"}
+          role={messageIsError ? "alert" : "status"}
+        >
+          {message}
+        </p>
       ) : null}
 
       {cloud.generatedInvite ? (
@@ -580,13 +630,33 @@ export default function CloudReminderCard({
             <h3 id="generated-invite-title">{t("reminder.newInvite")}</h3>
             <code>{cloud.generatedInvite.code}</code>
             <p>
-              {t("reminder.expires", { time: new Date(cloud.generatedInvite.expiresAt).toLocaleString(locale) })}
+              {t("reminder.expires", {
+                time: new Date(cloud.generatedInvite.expiresAt).toLocaleString(
+                  locale,
+                ),
+              })}
             </p>
+            {message ? (
+              <p
+                className={messageIsError ? "form-error" : "success-message"}
+                role={messageIsError ? "alert" : "status"}
+              >
+                {message}
+              </p>
+            ) : null}
             <div className="dialog-actions">
-              <button className="secondary-button" type="button" onClick={() => void copyInvite()}>
+              <button
+                className="secondary-button"
+                type="button"
+                onClick={() => void copyInvite()}
+              >
                 {t("reminder.copy")}
               </button>
-              <button className="primary-button" type="button" onClick={cloud.clearGeneratedInvite}>
+              <button
+                className="primary-button"
+                type="button"
+                onClick={closeInvite}
+              >
                 {t("reminder.done")}
               </button>
             </div>

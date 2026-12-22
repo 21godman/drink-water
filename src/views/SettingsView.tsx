@@ -5,7 +5,7 @@ import {
   getDayGoal,
   isSameLocalDay,
 } from "../appState";
-import CloudReminderCard from "../CloudReminderCard";
+import CloudReminderCard, { OwnerInviteCard } from "../CloudReminderCard";
 import type { CloudReminders } from "../cloudTypes";
 import BottomSheet from "../components/BottomSheet";
 import {
@@ -507,6 +507,8 @@ export default function SettingsView({
           </div>
         </form>
       </section>
+
+      <OwnerInviteCard cloud={cloud} />
 
       <section
         className="settings-card data-card"
