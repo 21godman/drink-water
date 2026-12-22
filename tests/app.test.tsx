@@ -186,7 +186,7 @@ describe("App drinking flow", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /編輯 藍色水壺 450 mL/ }));
     fireEvent.click(screen.getByRole("button", { name: "刪除紀錄" }));
-    expect(screen.getByText("第一杯水，從現在開始")).toBeTruthy();
+    expect(screen.getByText("今天還沒開張耶 🫧")).toBeTruthy();
   });
 
   it("拒絕保存七日範圍外或未來的時間", async () => {

@@ -92,7 +92,7 @@ describe("UX upgrades", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "復原" }));
     expect(screen.getByLabelText(/今日已喝 0 mL/)).toBeTruthy();
-    expect(screen.getByText("第一杯水，從現在開始")).toBeTruthy();
+    expect(screen.getByText("今天還沒開張耶 🫧")).toBeTruthy();
   });
 
   it("點擊自訂容量可快速選擇預設或輸入任意水量並記錄", async () => {
