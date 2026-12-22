@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import { installZoomPrevention } from "./preventZoom";
+import { resetLegacyStorageIfNeeded } from "./storageEpochReset";
 import "./styles/index.css";
 
 const root = document.getElementById("root");
@@ -12,8 +13,18 @@ if (!root) {
 
 installZoomPrevention();
 
-createRoot(root).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+async function bootstrap() {
+  try {
+    await resetLegacyStorageIfNeeded();
+  } catch {
+    // Never block app startup if legacy storage cleanup fails unexpectedly.
+  }
+
+  createRoot(root!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+}
+
+void bootstrap();
