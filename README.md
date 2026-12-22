@@ -187,6 +187,7 @@ src/
 public/
 ├── art/
 │   ├── cat-*.webp                去背水彩鯊魚貓狀態插畫
+│   ├── bg-paws.webp              全站固定背景（貓腳印與水滴）
 │   ├── companions/               11 隻多變動作去背水彩頭套貓咪 WebP
 │   └── zones/                    日本繪本水彩魚缸背景圖（白沙貝殼、粉彩城堡、薄荷苔球、星光夜燈）
 ├── icons/                        PWA 與 Apple Touch 圖示

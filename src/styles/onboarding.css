@@ -16,8 +16,6 @@
   padding: 24px 20px 44px;
   overflow-x: clip;
   background-color: var(--paper-page);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='196' height='196' viewBox='0 0 196 196' fill='none'%3E%3Cg opacity='0.055' stroke='%235F5249' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cellipse cx='44' cy='50' rx='6.5' ry='5' fill='%235F5249'/%3E%3Ccircle cx='35' cy='42' r='2.2' fill='%235F5249'/%3E%3Ccircle cx='41' cy='38' r='2.2' fill='%235F5249'/%3E%3Ccircle cx='47' cy='38' r='2.2' fill='%235F5249'/%3E%3Ccircle cx='53' cy='42' r='2.2' fill='%235F5249'/%3E%3Cpath d='M144 128c-4.5-7-7-12-2.5-14 3.5-1 7 3.5 9.5 6 3.5-1 7-1 10.5 0 2.5-2.5 6-7 9.5-6 4.5 2 2 7-2.5 14 2 7-3.5 13-12.5 13s-14.5-6-12-13z'/%3E%3Cpath d='M138 38c-3.5 5-5.5 8.5-5.5 12.5a5.5 5.5 0 0 0 11 0c0-4-2-7.5-5.5-12.5z' stroke='%233495BC'/%3E%3Ccircle cx='54' cy='148' r='3' stroke='%233495BC'/%3E%3Ccircle cx='64' cy='140' r='1.8' stroke='%23D67F4A'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 196px 196px;
 }
 
 .onboarding-topbar {
@@ -233,5 +231,11 @@
     border: 1.5px solid rgba(255, 253, 248, 0.94);
     border-radius: 36px;
     box-shadow: 0 28px 72px rgba(105, 80, 56, 0.14);
+  }
+
+  .onboarding-card::before {
+    position: absolute;
+    height: 100%;
+    border-radius: 34px;
   }
 }

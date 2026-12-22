@@ -306,6 +306,91 @@ export default function SettingsView({
         })}
       />
 
+      <CloudReminderCard
+        settings={state.reminderSettings}
+        dispatch={dispatch}
+        cloud={cloud}
+        pwa={pwa}
+      />
+
+      <section className="settings-card" aria-labelledby="containers-title">
+        <div className="settings-heading">
+          <span className="settings-icon" aria-hidden="true">
+            <ContainersIcon />
+          </span>
+          <div>
+            <h2 id="containers-title">{t("settings.containersTitle")}</h2>
+            <p>{t("settings.containersDescription")}</p>
+          </div>
+          <button
+            className="small-add-button"
+            type="button"
+            onClick={() => setContainerDialog("new")}
+          >
+            {t("settings.add")}
+          </button>
+        </div>
+        <ul className="settings-container-list">
+          {state.containers.map((container, index) => (
+            <li key={container.id}>
+              <CuteVesselIcon variant={index % 4} size="sm" />
+              <span>
+                <strong>{container.name}</strong>
+                <small>{container.volumeMl} mL</small>
+              </span>
+              <button
+                className="text-button"
+                type="button"
+                onClick={() => setContainerDialog(container)}
+                aria-label={t("settings.editContainerAria", {
+                  name: container.name,
+                })}
+              >
+                {t("settings.edit")}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section
+        className="settings-card language-card"
+        aria-labelledby="language-title"
+      >
+        <div className="settings-heading">
+          <span className="settings-icon" aria-hidden="true">
+            <LanguageIcon />
+          </span>
+          <div>
+            <h2 id="language-title">{t("settings.languageTitle")}</h2>
+            <p>{t("settings.languageDescription")}</p>
+          </div>
+        </div>
+        <div
+          className="segmented-control settings-segment language-options"
+          aria-label={t("settings.languageAria")}
+        >
+          {languageOptions.map((option) => (
+            <label
+              className={state.language === option.value ? "selected" : ""}
+              key={option.value}
+            >
+              <input
+                type="radio"
+                name="app-language"
+                checked={state.language === option.value}
+                onChange={() =>
+                  dispatch({ type: "setLanguage", language: option.value })
+                }
+              />
+              {option.label}
+            </label>
+          ))}
+        </div>
+      </section>
+
+      <PwaInstallCard {...pwa} />
+
       <section className="settings-card" aria-labelledby="profile-title">
         <div className="settings-heading">
           <span className="settings-icon" aria-hidden="true">
@@ -430,91 +515,6 @@ export default function SettingsView({
           </div>
         </form>
       </section>
-
-      <CloudReminderCard
-        settings={state.reminderSettings}
-        dispatch={dispatch}
-        cloud={cloud}
-        pwa={pwa}
-      />
-
-      <section className="settings-card" aria-labelledby="containers-title">
-        <div className="settings-heading">
-          <span className="settings-icon" aria-hidden="true">
-            <ContainersIcon />
-          </span>
-          <div>
-            <h2 id="containers-title">{t("settings.containersTitle")}</h2>
-            <p>{t("settings.containersDescription")}</p>
-          </div>
-          <button
-            className="small-add-button"
-            type="button"
-            onClick={() => setContainerDialog("new")}
-          >
-            {t("settings.add")}
-          </button>
-        </div>
-        <ul className="settings-container-list">
-          {state.containers.map((container, index) => (
-            <li key={container.id}>
-              <CuteVesselIcon variant={index % 4} size="sm" />
-              <span>
-                <strong>{container.name}</strong>
-                <small>{container.volumeMl} mL</small>
-              </span>
-              <button
-                className="text-button"
-                type="button"
-                onClick={() => setContainerDialog(container)}
-                aria-label={t("settings.editContainerAria", {
-                  name: container.name,
-                })}
-              >
-                {t("settings.edit")}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section
-        className="settings-card language-card"
-        aria-labelledby="language-title"
-      >
-        <div className="settings-heading">
-          <span className="settings-icon" aria-hidden="true">
-            <LanguageIcon />
-          </span>
-          <div>
-            <h2 id="language-title">{t("settings.languageTitle")}</h2>
-            <p>{t("settings.languageDescription")}</p>
-          </div>
-        </div>
-        <div
-          className="segmented-control settings-segment language-options"
-          aria-label={t("settings.languageAria")}
-        >
-          {languageOptions.map((option) => (
-            <label
-              className={state.language === option.value ? "selected" : ""}
-              key={option.value}
-            >
-              <input
-                type="radio"
-                name="app-language"
-                checked={state.language === option.value}
-                onChange={() =>
-                  dispatch({ type: "setLanguage", language: option.value })
-                }
-              />
-              {option.label}
-            </label>
-          ))}
-        </div>
-      </section>
-
-      <PwaInstallCard {...pwa} />
 
       <section
         className="settings-card data-card"
