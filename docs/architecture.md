@@ -32,7 +32,7 @@
 
 `App.tsx` 透過持久化 hook 管理 reducer 與 IndexedDB：
 
-1. App 啟動時顯示載入狀態並開啟 `drink-water` version 2 資料庫，沿用 `app-state` object store。
+1. App 啟動時顯示載入狀態並開啟 `drink-water` version 3 資料庫，沿用 `app-state` object store。
 2. 讀取 `app-state/current`，驗證並補齊舊格式，移除七日範圍外的紀錄。有設定時進入今日頁，否則進入首次設定。
 3. 使用者操作先立即顯示；待保存佇列保存的是 `AppAction`，不是整份畫面快照。
 4. `commitAppActions` 在同一個 IndexedDB readwrite transaction 內讀取最新狀態、套用操作並寫回。不同分頁由 IndexedDB 排隊，因此各分頁新增的紀錄不會互相覆蓋。
@@ -42,7 +42,7 @@
 8. 清除資料會以不含使用者資料的空值取代快照，增加 revision 並換一個隨機 resetId。清除前排隊的操作因 resetId 不同而被捨棄，不能復活舊資料。清除進行中暫停本分頁的新操作。
 9. 清除前仍會先保存待雲端清理旗標；本機清除成功後解除 Push Subscription 與匿名 session。離線或暫時失敗時，於下次啟動或恢復網路後重試雲端清理。這不等於重試發送通知。
 
-舊快照自動補上 `revision: 0`、`resetId: "legacy"`。資料庫維持 version 2（不觸發舊分頁鎖定）；載入缺少 `aquarium` 欄位的舊版快照時，`normalizeAppState` 會透過 `createAquariumStateFromRecords` 自動回溯計算現有 7 天內的非示範紀錄並裝備前 6 隻已解鎖夥伴。升級時若有舊頁面占用，先關閉其他舊分頁／PWA 視窗，再重新開啟新版；不要清除瀏覽器資料。
+舊快照自動補上 `revision: 0`、`resetId: "legacy"`。資料庫使用 version 3：version 2 的舊程式不認得 `aquarium`，保存時會把它洗掉，所以升版讓舊程式無法再開啟或寫入。代價是退回舊版 App 時會打不開資料（資料仍在，換回新版即可讀取）；之後若新增舊程式會遺失的資料，也要再升版。載入缺少 `aquarium` 欄位的舊版快照時，`normalizeAppState` 會透過 `createAquariumStateFromRecords` 自動回溯計算現有 7 天內的非示範紀錄並裝備前 6 隻已解鎖夥伴。`aquarium` 有不合法內容時，`repairAquariumState` 只移除壞掉的部分，缺少的日期再用現有紀錄補回，不會擋下整個 App。升級時若有舊頁面占用，先關閉其他舊分頁／PWA 視窗，再重新開啟新版；不要清除瀏覽器資料。
 
 喝水紀錄的 `goalMlAtTime` 保存建立當下的目標，同一天使用第一筆紀錄的目標判斷是否達標。舊版以 `isDemo` 標記的示範紀錄會在載入時移除，真實紀錄不受影響。
 
@@ -63,7 +63,7 @@
 
 設定頁會讀取 `next_reminder_at` 顯示伺服器排好的下次通知時間。`test-reminder` 只接受已登入的 active member，且只會傳送到該使用者目前瀏覽器提供的有效 Push endpoint。
 
-IndexedDB version 2 沿用原本的 object store。載入舊快照時，如果其他資料有效但缺少 `reminderSettings`，仍會自動補上預設值。
+IndexedDB version 3 沿用原本的 object store。載入舊快照時，如果其他資料有效但缺少 `reminderSettings`，仍會自動補上預設值。
 
 ## PWA 資源與更新流程
 

@@ -137,7 +137,7 @@ src/
 ├── App.tsx                       App shell、四格底部導覽、載入與錯誤狀態
 ├── appState.ts                   reducer、目標公式、日期工具與水族箱狀態同步
 ├── aquarium.ts                   11 隻頭套貓咪、4 海域目錄、防刷水與連勝純函式
-├── indexedDb.ts                  IndexedDB v2、格式驗證、舊快照回溯與七日清理
+├── indexedDb.ts                  IndexedDB v3、格式驗證、舊快照回溯與七日清理
 ├── usePersistentAppState.ts      hydration、操作佇列與分頁同步
 ├── usePwaStatus.ts               安裝、離線與版本更新狀態
 ├── PwaStatusBanner.tsx           全域 PWA 與保存狀態提示

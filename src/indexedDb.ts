@@ -1,26 +1,37 @@
 import {
   AQUARIUM_COMPANIONS,
   createAquariumStateFromRecords,
+  defaultAquariumState,
   isAquariumZoneId,
   isCompanionId,
   isValidDateKey,
   MAX_EQUIPPED_COMPANIONS,
+  reconcileAquariumProgress,
+  syncAquariumForDates,
 } from "./aquarium";
-import { appReducer, createId, defaultReminderSettings, initialState } from "./appState";
+import {
+  appReducer,
+  createId,
+  defaultReminderSettings,
+  initialState,
+  localDateKey,
+} from "./appState";
 import type {
   AppAction,
   AppLanguage,
   AppState,
   AquariumState,
   Container,
+  DailyAquariumLog,
   DrinkRecord,
   ReminderSettings,
   UserProfile,
 } from "./types";
 
 const DATABASE_NAME = "drink-water";
-// Older clients use version 1 and must reload before they can write again.
-const DATABASE_VERSION = 2;
+// Older clients must reload before they can write again. Version 2 clients erase
+// the aquarium field, so bump this whenever older code would lose data.
+const DATABASE_VERSION = 3;
 const STORE_NAME = "app-state";
 const STATE_KEY = "current";
 
@@ -120,17 +131,19 @@ function isUniqueCompanionIdArray(value: unknown): value is string[] {
   return true;
 }
 
+function isDailyAquariumLog(value: unknown): value is DailyAquariumLog {
+  return (
+    isObject(value) &&
+    isFinitePositiveNumber(value.totalMl) &&
+    isFinitePositiveNumber(value.goalMl)
+  );
+}
+
 export function isAquariumState(value: unknown): value is AquariumState {
   if (!isObject(value)) return false;
   if (!isObject(value.dailyProgress)) return false;
   for (const [key, entry] of Object.entries(value.dailyProgress)) {
-    if (!isValidDateKey(key) || !isObject(entry)) return false;
-    if (
-      !isFinitePositiveNumber(entry.totalMl) ||
-      !isFinitePositiveNumber(entry.goalMl)
-    ) {
-      return false;
-    }
+    if (!isValidDateKey(key) || !isDailyAquariumLog(entry)) return false;
   }
   return (
     isAquariumZoneId(value.activeZone) &&
@@ -177,6 +190,53 @@ function dropInvalidRecords(value: unknown): unknown {
   return { ...value, records: value.records.filter(isDrinkRecord) };
 }
 
+function knownCompanionIds(value: unknown): string[] {
+  return Array.isArray(value) ? [...new Set(value.filter(isCompanionId))] : [];
+}
+
+// Keep every readable part of a damaged aquarium, then refill missing days from
+// the drink records that are still available.
+function repairAquariumState(
+  value: unknown,
+  records: readonly DrinkRecord[],
+  profile: UserProfile | null,
+): AquariumState {
+  const source = isObject(value) ? value : {};
+  const dailyProgress: Record<string, DailyAquariumLog> = {};
+  if (isObject(source.dailyProgress)) {
+    for (const [key, entry] of Object.entries(source.dailyProgress)) {
+      if (isValidDateKey(key) && isDailyAquariumLog(entry)) {
+        dailyProgress[key] = entry;
+      }
+    }
+  }
+
+  const missingDateKeys = records
+    .map((record) => localDateKey(new Date(record.consumedAt)))
+    .filter((key) => !(key in dailyProgress));
+  const seenCount = source.lastSeenUnlockedCount;
+  const refilled = syncAquariumForDates(
+    {
+      dailyProgress,
+      activeZone: isAquariumZoneId(source.activeZone)
+        ? source.activeZone
+        : defaultAquariumState.activeZone,
+      equippedCompanionIds: knownCompanionIds(
+        source.equippedCompanionIds,
+      ).slice(0, MAX_EQUIPPED_COMPANIONS),
+      dismissedCompanionIds: knownCompanionIds(source.dismissedCompanionIds),
+      lastSeenUnlockedCount:
+        typeof seenCount === "number" && Number.isInteger(seenCount)
+          ? seenCount
+          : 0,
+    },
+    records,
+    profile,
+    missingDateKeys,
+  );
+  return reconcileAquariumProgress(refilled, refilled.dailyProgress);
+}
+
 function normalizeAppState(storedValue: unknown): AppState | null {
   const value = dropInvalidRecords(storedValue);
   if (!isAppStateBase(value)) return null;
@@ -188,8 +248,9 @@ function normalizeAppState(storedValue: unknown): AppState | null {
   const cleanedRecords = value.records.filter((record) => !record.isDemo);
   let aquarium: AquariumState;
   if ("aquarium" in value) {
-    if (!isAquariumState(value.aquarium)) return null;
-    aquarium = value.aquarium;
+    aquarium = isAquariumState(value.aquarium)
+      ? value.aquarium
+      : repairAquariumState(value.aquarium, cleanedRecords, value.profile);
   } else {
     aquarium = createAquariumStateFromRecords(cleanedRecords, value.profile);
   }

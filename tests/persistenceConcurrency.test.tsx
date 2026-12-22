@@ -183,24 +183,32 @@ describe("multiple-tab persistence", () => {
       .toEqual([{ id: "A", amountMl: 500 }]);
   });
 
-  it("升級保留 version 1 資料，舊版客戶端無法再覆寫", async () => {
+  it.each([1, 2])("升級保留 version %i 資料，舊版客戶端無法再覆寫", async (oldVersion) => {
+    const oldState: AppState = {
+      ...fixture,
+      aquarium: {
+        ...defaultAquariumState,
+        dailyProgress: { "2026-01-02": { totalMl: 2400, goalMl: 2350 } },
+        equippedCompanionIds: ["clownfish_cat"],
+      },
+    };
     vi.stubGlobal("indexedDB", new IDBFactory());
     await new Promise<void>((resolve, reject) => {
-      const request = indexedDB.open("drink-water", 1);
+      const request = indexedDB.open("drink-water", oldVersion);
       request.onupgradeneeded = () => request.result.createObjectStore("app-state", { keyPath: "key" });
       request.onerror = () => reject(request.error);
       request.onsuccess = () => {
         const db = request.result;
         const tx = db.transaction("app-state", "readwrite");
-        tx.objectStore("app-state").put({ key: "current", value: fixture });
+        tx.objectStore("app-state").put({ key: "current", value: oldState });
         tx.oncomplete = () => { db.close(); resolve(); };
       };
     });
     const upgraded = await storage.loadAppSnapshot();
-    expect(upgraded.state).toEqual(fixture);
+    expect(upgraded.state).toEqual(oldState);
     expect(upgraded.resetId).toBe("legacy");
     await expect(new Promise((resolve, reject) => {
-      const old = indexedDB.open("drink-water", 1);
+      const old = indexedDB.open("drink-water", oldVersion);
       old.onsuccess = () => { old.result.close(); resolve(undefined); };
       old.onerror = () => reject(old.error);
     })).rejects.toMatchObject({ name: "VersionError" });

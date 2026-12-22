@@ -41,10 +41,36 @@ function record(id: string, consumedAt: string): DrinkRecord {
   };
 }
 
+// 直接寫入原始資料，模擬其他版本或損壞的快照。
+async function putRawState(value: unknown) {
+  const database = await openDatabase();
+  const transaction = database.transaction("app-state", "readwrite");
+  transaction.objectStore("app-state").put({ key: "current", value });
+  await new Promise<void>((resolve) => {
+    transaction.oncomplete = () => resolve();
+  });
+  database.close();
+}
+
+function dateKey(daysAgo: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() - daysAgo);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function completedDays(from: number, count: number) {
+  return Object.fromEntries(
+    Array.from({ length: count }, (_, index) => [
+      dateKey(from + index),
+      { totalMl: 2400, goalMl: 2350 },
+    ]),
+  );
+}
+
 afterEach(clearAppState);
 
 describe("IndexedDB persistence", () => {
-  it("可讀取已升級至版本 2 的資料庫", async () => {
+  it("可升級既有的版本 2 資料庫", async () => {
     await new Promise<void>((resolve, reject) => {
       const request = indexedDB.open("drink-water", 2);
       request.onupgradeneeded = () => {
@@ -282,6 +308,75 @@ describe("IndexedDB persistence", () => {
       }),
     ).toBe(false);
   });
+
+  it("水族箱有不認得的內容時只修壞掉的部分，保留達標日與使用者選擇", async () => {
+    const goodDays = completedDays(10, 10);
+    await putRawState({
+      ...savedState,
+      aquarium: {
+        dailyProgress: {
+          ...goodDays,
+          "2026-99-99": { totalMl: 2000, goalMl: 2000 },
+          [dateKey(30)]: { totalMl: "2000", goalMl: 2000 },
+        },
+        activeZone: "pastel_coral",
+        equippedCompanionIds: ["future_cat", "turtle_cat", "turtle_cat"],
+        dismissedCompanionIds: ["clownfish_cat", "future_cat"],
+        lastSeenUnlockedCount: 99,
+      },
+    });
+
+    const loaded = await loadAppState();
+    expect(isAppState(loaded)).toBe(true);
+    expect(loaded?.containers).toEqual(savedState.containers);
+    expect(loaded?.aquarium.dailyProgress).toEqual(goodDays);
+    expect(loaded?.aquarium.activeZone).toBe("pastel_coral");
+    expect(loaded?.aquarium.equippedCompanionIds[0]).toBe("turtle_cat");
+    expect(loaded?.aquarium.equippedCompanionIds).not.toContain("clownfish_cat");
+    expect(loaded?.aquarium.dismissedCompanionIds).toEqual(["clownfish_cat"]);
+  });
+
+  it("壞掉的達標日若還有喝水紀錄，會從紀錄重新計算", async () => {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    await putRawState({
+      ...savedState,
+      records: [{ ...record("y", yesterday.toISOString()), amountMl: 2400 }],
+      aquarium: {
+        ...defaultAquariumState,
+        dailyProgress: {
+          ...completedDays(10, 1),
+          [dateKey(1)]: { totalMl: 2400, goalMl: 0 },
+        },
+      },
+    });
+
+    expect((await loadAppState())?.aquarium.dailyProgress).toEqual({
+      ...completedDays(10, 1),
+      [dateKey(1)]: { totalMl: 2400, goalMl: 2350 },
+    });
+  });
+
+  it.each([[null], ["broken"], [[]], [{ dailyProgress: null }]])(
+    "水族箱整塊壞掉（%j）時從現有紀錄重建，App 仍可開啟",
+    async (aquarium) => {
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      await putRawState({
+        ...savedState,
+        records: [{ ...record("y", yesterday.toISOString()), amountMl: 2400 }],
+        aquarium,
+      });
+
+      const loaded = await loadAppState();
+      expect(isAppState(loaded)).toBe(true);
+      expect(loaded?.records).toHaveLength(1);
+      expect(loaded?.aquarium.dailyProgress).toEqual({
+        [dateKey(1)]: { totalMl: 2400, goalMl: 2350 },
+      });
+      expect(loaded?.aquarium.equippedCompanionIds).toEqual(["clownfish_cat"]);
+    },
+  );
 
   it("過期紀錄被清除後，aquarium.dailyProgress 與已解鎖角色仍永久留存", async () => {
     const expired = new Date();
