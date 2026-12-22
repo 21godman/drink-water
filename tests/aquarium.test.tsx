@@ -38,6 +38,7 @@ vi.mock("../src/supabaseClient", () => ({
 }));
 
 const ALL_COMPANION_NAMES_ZH = [
+  "灰鯊魚貓",
   "小丑魚貓",
   "海龜貓",
   "章魚貓",
@@ -148,9 +149,9 @@ describe("Aquarium domain rules (達標解鎖、一天最多一隻、防刷水)"
     const stats = computeAquariumStats(state.aquarium);
     expect(stats.completedDays).toBe(1);
     expect(stats.unlockedCompanions.map((c) => c.id)).toEqual([
-      "clownfish_cat",
+      "gray_shark_cat",
     ]);
-    expect(state.aquarium.equippedCompanionIds).toEqual(["clownfish_cat"]);
+    expect(state.aquarium.equippedCompanionIds).toEqual(["gray_shark_cat"]);
   });
 
   it("復原或刪除紀錄退回未達標時，解鎖狀態乾淨回退，重複新增刪除無法刷天數", () => {
@@ -173,9 +174,9 @@ describe("Aquarium domain rules (達標解鎖、一天最多一隻、防刷水)"
     }
   });
 
-  it("依 30 個累計達標日門檻（不要求連續）解鎖全部 11 隻角色與 4 種海底背景", () => {
+  it("依 30 個累計達標日門檻（不要求連續）解鎖全部 12 隻角色與 4 種海底背景", () => {
     expect(AQUARIUM_COMPANIONS.map((c) => c.requiredDays)).toEqual([
-      1, 3, 5, 7, 10, 12, 15, 18, 21, 25, 30,
+      1, 3, 5, 7, 9, 12, 15, 18, 21, 24, 27, 30,
     ]);
     expect(AQUARIUM_ZONES.map((z) => z.requiredCompanions)).toEqual([
       0, 3, 6, 9,
@@ -196,7 +197,7 @@ describe("Aquarium domain rules (達標解鎖、一天最多一隻、防刷水)"
       now,
     );
     expect(stats30.completedDays).toBe(30);
-    expect(stats30.unlockedCompanions).toHaveLength(11);
+    expect(stats30.unlockedCompanions).toHaveLength(12);
     expect(stats30.unlockedZones).toHaveLength(4);
     expect(stats30.nextCompanion).toBeNull();
     expect(stats30.currentStreak).toBe(1);
@@ -237,19 +238,19 @@ describe("Aquarium domain rules (達標解鎖、一天最多一隻、防刷水)"
         ...defaultAquariumState,
         dailyProgress: progress,
         equippedCompanionIds: [
+          "gray_shark_cat",
           "clownfish_cat",
           "turtle_cat",
           "octopus_cat",
           "orca_cat",
           "otter_cat",
-          "seal_cat",
         ],
       },
     });
     expect(MAX_EQUIPPED_COMPANIONS).toBe(6);
     expect(computeAquariumStats(state.aquarium, now).unlockedCompanions).toHaveLength(6);
 
-    // 補滿到第 15 天解鎖第 7 隻（penguin_cat）
+    // 補滿到第 15 天解鎖第 7 隻（seal_cat）
     state = {
       ...state,
       aquarium: {
@@ -267,35 +268,35 @@ describe("Aquarium domain rules (達標解鎖、一天最多一隻、防刷水)"
     // 滿 6 隻時再點第 7 隻不可裝入
     state = appReducer(state, {
       type: "toggleAquariumCompanion",
-      companionId: "penguin_cat",
+      companionId: "seal_cat",
     });
     expect(state.aquarium.equippedCompanionIds).toHaveLength(6);
-    expect(state.aquarium.equippedCompanionIds).not.toContain("penguin_cat");
+    expect(state.aquarium.equippedCompanionIds).not.toContain("seal_cat");
 
-    // 先收起一隻（例如 clownfish_cat），再裝入 penguin_cat
+    // 先收起一隻（例如 gray_shark_cat），再裝入 seal_cat
     state = appReducer(state, {
       type: "toggleAquariumCompanion",
-      companionId: "clownfish_cat",
+      companionId: "gray_shark_cat",
     });
-    expect(state.aquarium.dismissedCompanionIds).toContain("clownfish_cat");
+    expect(state.aquarium.dismissedCompanionIds).toContain("gray_shark_cat");
     state = appReducer(state, {
       type: "toggleAquariumCompanion",
-      companionId: "penguin_cat",
+      companionId: "seal_cat",
     });
-    expect(state.aquarium.equippedCompanionIds).toContain("penguin_cat");
-    expect(state.aquarium.equippedCompanionIds).not.toContain("clownfish_cat");
+    expect(state.aquarium.equippedCompanionIds).toContain("seal_cat");
+    expect(state.aquarium.equippedCompanionIds).not.toContain("gray_shark_cat");
 
-    // 再收起一隻讓槽位變 5 格，記水也不會自動把手動收起的 clownfish_cat / penguin_cat 塞回
+    // 再收起一隻讓槽位變 5 格，記水也不會自動把手動收起的 gray_shark_cat / seal_cat 塞回
     state = appReducer(state, {
       type: "toggleAquariumCompanion",
-      companionId: "penguin_cat",
+      companionId: "seal_cat",
     });
     state = appReducer(state, {
       type: "addRecord",
       record: makeRecord("today-sip", 200),
     });
-    expect(state.aquarium.equippedCompanionIds).not.toContain("clownfish_cat");
-    expect(state.aquarium.equippedCompanionIds).not.toContain("penguin_cat");
+    expect(state.aquarium.equippedCompanionIds).not.toContain("gray_shark_cat");
+    expect(state.aquarium.equippedCompanionIds).not.toContain("seal_cat");
   });
 });
 
@@ -325,7 +326,7 @@ describe("水族箱設定與圖片", () => {
       type: "updateRecord",
       record: { ...today, amountMl: 200 },
     });
-    // 海域暫時鎖住時，畫面退回陽光淺灘。
+    // 場景暫時鎖住時，畫面退回白沙貝殼。
     expect(computeAquariumStats(state.aquarium, now).activeZone).toBe(
       "sunlit_shallows",
     );
@@ -349,14 +350,14 @@ describe("水族箱設定與圖片", () => {
 });
 
 describe("Aquarium UI & strict silhouette secrecy (黑影保密與互動流程)", () => {
-  it("未解鎖狀態進入水族箱頁：完全隱藏全部 11 隻角色真實名稱，只顯示純黑剪影與 ？？？", async () => {
+  it("未解鎖狀態進入水族箱頁：完全隱藏全部 12 隻角色真實名稱，只顯示純黑剪影與 ？？？", async () => {
     await saveAppState(makeOnboardedState());
     const { container } = render(<App />);
     await screen.findByRole("heading", { name: "今天也好好喝水" });
 
     const nav = screen.getByRole("navigation", { name: "主要導覽" });
     fireEvent.click(within(nav).getByRole("button", { name: /水族箱/ }));
-    await screen.findByRole("heading", { name: "陽光淺灘" });
+    await screen.findByRole("heading", { name: "白沙貝殼" });
 
     const leakedText = collectAllTextAndAria(container);
     for (const name of ALL_COMPANION_NAMES_ZH) {
@@ -364,12 +365,12 @@ describe("Aquarium UI & strict silhouette secrecy (黑影保密與互動流程)"
     }
 
     const silhouettes = container.querySelectorAll(".companion-silhouette-img");
-    // 11 張圖鑑卡片剪影 + 1 張進度卡下一隻剪影
-    expect(silhouettes.length).toBe(12);
-    expect(screen.getAllByText("？？？").length).toBe(11);
+    // 12 張圖鑑卡片剪影 + 1 張進度卡下一隻剪影
+    expect(silhouettes.length).toBe(13);
+    expect(screen.getAllByText("？？？").length).toBe(12);
   });
 
-  it("今日頁記水達標 → 顯示解鎖慶祝橫幅與導覽列提示點 → 進入水族箱清除提示點 → 仍隱藏其餘 10 隻名稱", async () => {
+  it("今日頁記水達標 → 顯示解鎖慶祝橫幅與導覽列提示點 → 進入水族箱清除提示點 → 仍隱藏其餘 11 隻名稱", async () => {
     await saveAppState(makeOnboardedState());
     const { container } = render(<App />);
     await screen.findByRole("heading", { name: "今天也好好喝水" });
@@ -380,7 +381,7 @@ describe("Aquarium UI & strict silhouette secrecy (黑影保密與互動流程)"
 
     // 慶祝橫幅出現，且導覽列亮起提示圓點
     const unlockBanner = await screen.findByRole("button", {
-      name: /小丑魚貓/,
+      name: /灰鯊魚貓/,
     });
     expect(unlockBanner).toBeTruthy();
 
@@ -390,24 +391,24 @@ describe("Aquarium UI & strict silhouette secrecy (黑影保密與互動流程)"
 
     // 點擊橫幅進入水族箱，提示圓點自動消失
     fireEvent.click(unlockBanner);
-    await screen.findByRole("heading", { name: "陽光淺灘" });
+    await screen.findByRole("heading", { name: "白沙貝殼" });
     await waitFor(() => {
       expect(aquariumBtn.querySelector(".nav-dot")).toBeNull();
     });
 
-    // 僅第 1 隻解鎖並顯示名稱，其餘 10 隻（含下一隻海龜貓）仍完全隱藏
-    expect(screen.getByText("小丑魚貓")).toBeTruthy();
+    // 僅第 1 隻解鎖並顯示名稱，其餘 11 隻（含下一隻小丑魚貓）仍完全隱藏
+    expect(screen.getByText("灰鯊魚貓")).toBeTruthy();
     const textAndAria = collectAllTextAndAria(container);
     for (const lockedName of ALL_COMPANION_NAMES_ZH.slice(1)) {
       expect(textAndAria).not.toContain(lockedName);
     }
 
-    // 點擊水族箱內的小丑魚貓與鯊魚貓顯示互動台詞
-    fireEvent.click(screen.getByRole("button", { name: /點點小丑魚貓/ }));
+    // 點擊水族箱內的灰鯊魚貓與鯊魚貓顯示互動台詞
+    fireEvent.click(screen.getByRole("button", { name: /點點灰鯊魚貓/ }));
     expect(screen.getByRole("status")).toBeTruthy();
   });
 
-  it("解鎖第 3 隻後可切換至粉彩珊瑚礁並保存；未解鎖海域維持 disabled", async () => {
+  it("解鎖第 3 隻後可切換至粉彩城堡並保存；未解鎖場景維持 disabled", async () => {
     const now = new Date();
     const progress: Record<string, { totalMl: number; goalMl: number }> = {};
     for (let i = 1; i <= 5; i += 1) {
@@ -419,9 +420,9 @@ describe("Aquarium UI & strict silhouette secrecy (黑影保密與互動流程)"
           ...defaultAquariumState,
           dailyProgress: progress,
           equippedCompanionIds: [
+            "gray_shark_cat",
             "clownfish_cat",
             "turtle_cat",
-            "octopus_cat",
           ],
           lastSeenUnlockedCount: 3,
         },
@@ -434,13 +435,13 @@ describe("Aquarium UI & strict silhouette secrecy (黑影保密與互動流程)"
     const nav = screen.getByRole("navigation", { name: "主要導覽" });
     fireEvent.click(within(nav).getByRole("button", { name: /水族箱/ }));
 
-    const coralButton = await screen.findByRole("button", { name: /粉彩珊瑚礁/ });
-    const kelpButton = screen.getByRole("button", { name: /翡翠海帶林/ });
+    const coralButton = await screen.findByRole("button", { name: /粉彩城堡/ });
+    const kelpButton = screen.getByRole("button", { name: /薄荷苔球/ });
     expect((kelpButton as HTMLButtonElement).disabled).toBe(true);
     expect((coralButton as HTMLButtonElement).disabled).toBe(false);
 
     fireEvent.click(coralButton);
-    await screen.findByRole("heading", { name: "粉彩珊瑚礁" });
+    await screen.findByRole("heading", { name: "粉彩城堡" });
     await waitFor(async () => {
       expect((await loadAppState())?.aquarium.activeZone).toBe("pastel_coral");
     });

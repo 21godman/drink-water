@@ -103,15 +103,15 @@ export function createMaxAquariumDemoState(now = new Date()): AppState {
       dailyProgress,
       activeZone: "aurora_abyss",
       equippedCompanionIds: [
+        "gray_shark_cat",
         "clownfish_cat",
         "turtle_cat",
         "octopus_cat",
         "narwhal_cat",
         "aurora_whale_cat",
-        "dolphin_cat",
       ],
       dismissedCompanionIds: [],
-      lastSeenUnlockedCount: 11,
+      lastSeenUnlockedCount: 12,
     },
   };
 }

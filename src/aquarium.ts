@@ -11,8 +11,8 @@ export const MAX_EQUIPPED_COMPANIONS = 6;
 export type AquariumZoneDefinition = {
   id: AquariumZoneId;
   requiredCompanions: number;
-  /** 水彩海底場景背景圖路徑（未設時以手繪過渡海帶林 SVG 呈現） */
-  backdropImage?: string;
+  /** 水彩海底場景背景圖路徑（900×675 WebP） */
+  backdropImage: string;
 };
 
 export const AQUARIUM_ZONES: readonly AquariumZoneDefinition[] = [
@@ -29,7 +29,7 @@ export const AQUARIUM_ZONES: readonly AquariumZoneDefinition[] = [
   {
     id: "emerald_kelp",
     requiredCompanions: 6,
-    // 待圖片配額重置後補產 art/zones/emerald_kelp.webp 並於此熱替換
+    backdropImage: "art/zones/emerald_kelp.webp",
   },
   {
     id: "aurora_abyss",
@@ -39,6 +39,7 @@ export const AQUARIUM_ZONES: readonly AquariumZoneDefinition[] = [
 ] as const;
 
 export type AquariumCompanionId =
+  | "gray_shark_cat"
   | "clownfish_cat"
   | "turtle_cat"
   | "octopus_cat"
@@ -58,57 +59,62 @@ export type AquariumCompanionDefinition = {
 };
 
 /**
- * 全部 11 隻海洋頭套貓咪皆為多變動作去背水彩實圖 PNG（384×384 RGBA）。
+ * 全部 12 隻海洋頭套貓咪皆為多變動作去背水彩實圖 WebP（384×384 透明背景）。
  */
 export const AQUARIUM_COMPANIONS: readonly AquariumCompanionDefinition[] = [
   {
-    id: "clownfish_cat",
+    id: "gray_shark_cat",
     requiredDays: 1,
+    image: "art/companions/gray_shark_cat.webp",
+  },
+  {
+    id: "clownfish_cat",
+    requiredDays: 3,
     image: "art/companions/clownfish_cat.webp",
   },
   {
     id: "turtle_cat",
-    requiredDays: 3,
+    requiredDays: 5,
     image: "art/companions/turtle_cat.webp",
   },
   {
     id: "octopus_cat",
-    requiredDays: 5,
+    requiredDays: 7,
     image: "art/companions/octopus_cat.webp",
   },
   {
     id: "orca_cat",
-    requiredDays: 7,
+    requiredDays: 9,
     image: "art/companions/orca_cat.webp",
   },
   {
     id: "otter_cat",
-    requiredDays: 10,
+    requiredDays: 12,
     image: "art/companions/otter_cat.webp",
   },
   {
     id: "seal_cat",
-    requiredDays: 12,
+    requiredDays: 15,
     image: "art/companions/seal_cat.webp",
   },
   {
     id: "penguin_cat",
-    requiredDays: 15,
+    requiredDays: 18,
     image: "art/companions/penguin_cat.webp",
   },
   {
     id: "manta_cat",
-    requiredDays: 18,
+    requiredDays: 21,
     image: "art/companions/manta_cat.webp",
   },
   {
     id: "dolphin_cat",
-    requiredDays: 21,
+    requiredDays: 24,
     image: "art/companions/dolphin_cat.webp",
   },
   {
     id: "narwhal_cat",
-    requiredDays: 25,
+    requiredDays: 27,
     image: "art/companions/narwhal_cat.webp",
   },
   {
@@ -258,7 +264,7 @@ export type AquariumStats = {
   remainingDaysForNext: number;
   unlockedZones: AquariumZoneDefinition[];
   unlockedZoneIds: Set<AquariumZoneId>;
-  /** 目前可顯示的海域；使用者選的海域尚未解鎖時退回陽光淺灘 */
+  /** 目前可顯示的場景；使用者選的場景尚未解鎖時退回白沙貝殼 */
   activeZone: AquariumZoneId;
   hasNewUnlock: boolean;
 };

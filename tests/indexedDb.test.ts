@@ -232,7 +232,7 @@ describe("IndexedDB persistence", () => {
       tx1.oncomplete = () => resolve();
     });
     const loadedTwo = await loadAppState();
-    expect(loadedTwo?.aquarium.equippedCompanionIds).toEqual(["clownfish_cat"]);
+    expect(loadedTwo?.aquarium.equippedCompanionIds).toEqual(["gray_shark_cat"]);
 
     const legacyState: Record<string, unknown> = {
       ...savedState,
@@ -260,8 +260,8 @@ describe("IndexedDB persistence", () => {
     const loaded = await loadAppState();
     expect(loaded).not.toBeNull();
     expect(loaded?.aquarium.equippedCompanionIds).toEqual([
+      "gray_shark_cat",
       "clownfish_cat",
-      "turtle_cat",
     ]);
     expect(loaded?.aquarium.lastSeenUnlockedCount).toBe(0);
     expect(Object.keys(loaded?.aquarium.dailyProgress ?? {})).toHaveLength(4);
@@ -284,13 +284,13 @@ describe("IndexedDB persistence", () => {
         aquarium: {
           ...defaultAquariumState,
           equippedCompanionIds: [
+            "gray_shark_cat",
             "clownfish_cat",
             "turtle_cat",
             "octopus_cat",
             "orca_cat",
             "otter_cat",
             "seal_cat",
-            "penguin_cat",
           ],
         },
       }),
@@ -374,7 +374,7 @@ describe("IndexedDB persistence", () => {
       expect(loaded?.aquarium.dailyProgress).toEqual({
         [dateKey(1)]: { totalMl: 2400, goalMl: 2350 },
       });
-      expect(loaded?.aquarium.equippedCompanionIds).toEqual(["clownfish_cat"]);
+      expect(loaded?.aquarium.equippedCompanionIds).toEqual(["gray_shark_cat"]);
     },
   );
 

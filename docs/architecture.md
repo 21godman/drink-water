@@ -9,7 +9,7 @@
 - 集中式 reducer 與 IndexedDB 原子操作持久化，支援多分頁共同記錄。
 - 啟動 hydration、操作佇列、分頁同步、格式驗證、保存失敗重試與清除資料流程。
 - 最近七個本地日曆日的飲水明細自動保存期限；長期達標進度、連勝與海洋頭套貓咪圖鑑永久留存本機。
-- 鯊魚貓水族箱與 11 隻海洋頭套貓咪圖鑑：嚴格要求當日達標 100% 才算 1 個達標日、一天最多解鎖 1 隻、解鎖前純黑剪影保密、4 種海底背景隨收集隻數自動解鎖。
+- 貓福珊迪水族箱與 12 隻海洋頭套貓咪圖鑑：嚴格要求當日達標 100% 才算 1 個達標日、一天最多解鎖 1 隻、解鎖前純黑剪影保密、4 種水彩海底背景隨收集隻數自動解鎖。
 - 水彩鯊魚貓主題、動態水波英雄卡、自訂容量記水、Undo 復原提示、歷史補記與跨午夜自動切換日期。
 - 每筆紀錄的歷史目標快照與原生互動七日趨勢圖。
 - Web App Manifest、安裝圖示與 production Service Worker。
@@ -48,7 +48,7 @@
 
 水族箱進度保存在 `AppState.aquarium`（`dailyProgress`、`activeZone`、`equippedCompanionIds`、`dismissedCompanionIds`、`lastSeenUnlockedCount`）：
 - 每次 `addRecord`／`updateRecord`／`deleteRecord` 都由 `syncAquariumForDates` 從該日剩餘的 `records` 重新聚合 `{ totalMl, goalMl }`，避免透過新增後復原／刪除刷達標天數。
-- 只有 `totalMl >= goalMl` 且 `goalMl > 0` 的日曆日計入 `completedDays`，同一天喝超過 100% 仍只算 1 天，確保一天最多解鎖 1 隻角色（門檻：`1, 3, 5, 7, 10, 12, 15, 18, 21, 25, 30`）。
+- 只有 `totalMl >= goalMl` 且 `goalMl > 0` 的日曆日計入 `completedDays`，同一天喝超過 100% 仍只算 1 天，確保一天最多解鎖 1 隻角色（門檻：`1, 3, 5, 7, 9, 12, 15, 18, 21, 24, 27, 30`）。
 - 4 種海底背景依已解鎖隻數（`0, 3, 6, 9`）解鎖；水族箱同時最多展示 6 隻，手動收起的夥伴記錄在 `dismissedCompanionIds` 中不會被自動塞回。達標天數暫時減少時仍保留選過的海域與收起的夥伴，只在顯示時退回已解鎖的海域。
 - 未解鎖角色於 UI 與無障礙屬性中皆隱藏真實名稱與介紹，圖片以純黑剪影（`brightness(0) saturate(0)`）呈現並停用拖曳與指標互動。
 - 今日頁、水族箱頁與歷史頁的連勝天數統一由 `computeAquariumStats` 計算，可正確跨超過 7 天。
