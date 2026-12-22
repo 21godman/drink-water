@@ -11,13 +11,31 @@ export const MAX_EQUIPPED_COMPANIONS = 6;
 export type AquariumZoneDefinition = {
   id: AquariumZoneId;
   requiredCompanions: number;
+  /** 水彩海底場景背景圖路徑（未設時以手繪過渡海帶林 SVG 呈現） */
+  backdropImage?: string;
 };
 
 export const AQUARIUM_ZONES: readonly AquariumZoneDefinition[] = [
-  { id: "sunlit_shallows", requiredCompanions: 0 },
-  { id: "pastel_coral", requiredCompanions: 3 },
-  { id: "emerald_kelp", requiredCompanions: 6 },
-  { id: "aurora_abyss", requiredCompanions: 9 },
+  {
+    id: "sunlit_shallows",
+    requiredCompanions: 0,
+    backdropImage: "art/zones/sunlit_shallows.jpg",
+  },
+  {
+    id: "pastel_coral",
+    requiredCompanions: 3,
+    backdropImage: "art/zones/pastel_coral.jpg",
+  },
+  {
+    id: "emerald_kelp",
+    requiredCompanions: 6,
+    // 待圖片配額重置後補產 art/zones/emerald_kelp.jpg 並於此熱替換
+  },
+  {
+    id: "aurora_abyss",
+    requiredCompanions: 9,
+    backdropImage: "art/zones/aurora_abyss.jpg",
+  },
 ] as const;
 
 export type AquariumCompanionId =
@@ -40,8 +58,7 @@ export type AquariumCompanionDefinition = {
 };
 
 /**
- * 前 9 隻（第 1–21 達標日）已套用去背完成的水彩頭套貓咪實圖 PNG。
- * 最後 2 隻（獨角鯨貓、極光藍鯨貓）暫以手繪水彩過渡 SVG 佔位，待配額重置後補產 PNG 可直接於此熱替換。
+ * 全部 11 隻海洋頭套貓咪皆為多變動作去背水彩實圖 PNG（384×384 RGBA）。
  */
 export const AQUARIUM_COMPANIONS: readonly AquariumCompanionDefinition[] = [
   {
@@ -92,12 +109,12 @@ export const AQUARIUM_COMPANIONS: readonly AquariumCompanionDefinition[] = [
   {
     id: "narwhal_cat",
     requiredDays: 25,
-    image: "art/companions/narwhal_cat.svg",
+    image: "art/companions/narwhal_cat.png",
   },
   {
     id: "aurora_whale_cat",
     requiredDays: 30,
-    image: "art/companions/aurora_whale_cat.svg",
+    image: "art/companions/aurora_whale_cat.png",
   },
 ] as const;
 

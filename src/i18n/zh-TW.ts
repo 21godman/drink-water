@@ -252,7 +252,7 @@ export const zhTW = {
   "cloud.cleanupFailed": "本機資料已清除；雲端提醒解除失敗，稍後會自動重試。",
   "today.unlockTitle": "遇見新夥伴「{{name}}」啦！",
   "today.unlockAction": "去水族箱看看 ›",
-  "aquarium.eyebrow": "鯊魚貓水族箱",
+  "aquarium.eyebrow": "貓福珊迪水族箱",
   "aquarium.statsAria": "長期達標統計",
   "aquarium.statCompletedDays": "累計達標",
   "aquarium.statBestStreak": "最長連勝",

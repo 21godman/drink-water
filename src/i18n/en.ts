@@ -254,7 +254,7 @@ export const en: TranslationTable = {
   "cloud.cleanupFailed": "Local data was cleared, but the cloud reminder could not be removed. It will retry later.",
   "today.unlockTitle": "New buddy unlocked: {{name}}!",
   "today.unlockAction": "Visit aquarium ›",
-  "aquarium.eyebrow": "Shark-Cat Aquarium",
+  "aquarium.eyebrow": "Mofusand Aquarium",
   "aquarium.statsAria": "All-time hydration milestones",
   "aquarium.statCompletedDays": "Goal days",
   "aquarium.statBestStreak": "Best streak",

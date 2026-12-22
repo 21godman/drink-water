@@ -44,7 +44,7 @@ export default defineConfig({
       },
       workbox: {
         clientsClaim: true,
-        globPatterns: ["**/*.{html,js,css,svg,png,ico}"],
+        globPatterns: ["**/*.{html,js,css,svg,png,jpg,ico}"],
         ignoreURLParametersMatching: [/^v$/],
         importScripts: ["push-handler.js"],
         navigateFallback: "index.html",

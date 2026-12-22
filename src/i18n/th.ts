@@ -254,7 +254,7 @@ export const th: TranslationTable = {
   "cloud.cleanupFailed": "ล้างข้อมูลในอุปกรณ์แล้ว แต่ยกเลิกการแจ้งเตือนบนคลาวด์ไม่ได้ ระบบจะลองใหม่ภายหลัง",
   "today.unlockTitle": "พบเพื่อนใหม่「{{name}}」แล้ว!",
   "today.unlockAction": "ไปดูตู้ปลา ›",
-  "aquarium.eyebrow": "ตู้ปลาแมวฉลาม",
+  "aquarium.eyebrow": "ตู้ปลา Mofusand",
   "aquarium.statsAria": "สถิติเป้าหมายสะสมทั้งหมด",
   "aquarium.statCompletedDays": "วันถึงเป้า",
   "aquarium.statBestStreak": "ต่อเนื่องสูงสุด",

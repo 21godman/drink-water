@@ -187,7 +187,8 @@ src/
 public/
 ├── art/
 │   ├── cat-*.png                 去背水彩鯊魚貓狀態插畫
-│   └── companions/               頭套貓咪素材（前 9 隻為去背 PNG，後 2 隻為過渡 SVG）
+│   ├── companions/               11 隻多變動作去背水彩頭套貓咪 PNG
+│   └── zones/                    日本繪本水彩海底場景背景圖（陽光淺灘、粉彩珊瑚礁、極光深海）
 ├── icons/                        PWA 與 Apple Touch 圖示
 └── push-handler.js               Push 與通知點擊事件
 supabase/
