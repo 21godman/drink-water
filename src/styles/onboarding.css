@@ -15,7 +15,6 @@
   min-height: 100dvh;
   padding: 24px 20px 44px;
   overflow-x: clip;
-  background-color: var(--paper-page);
 }
 
 .onboarding-topbar {
@@ -230,6 +229,7 @@
     padding: 28px 24px 36px;
     border: 1.5px solid rgba(255, 253, 248, 0.94);
     border-radius: 36px;
+    background-color: var(--paper-page);
     box-shadow: 0 28px 72px rgba(105, 80, 56, 0.14);
   }
 

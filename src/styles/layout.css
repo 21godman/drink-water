@@ -7,11 +7,11 @@
   min-height: 100dvh;
   margin: 0 auto;
   overflow-x: clip;
-  background-color: var(--paper-page);
 }
 
 /* 固定不動的貓腳印水彩背景。用固定圖層而非 background-attachment: fixed，因為 iOS 不支援後者。
-   高度用 lvh，避免手機網址列收合時背景跟著縮放。 */
+   高度用 lvh，避免手機網址列收合時背景跟著縮放。
+   這層必須不透明，且手機版外框不可再有底色，否則拉到頂或底回彈時會露出一塊跟著滑動的底。 */
 .app-frame::before,
 .onboarding-card::before {
   position: fixed;
@@ -21,8 +21,10 @@
   width: 100%;
   height: 100vh;
   height: 100lvh;
-  background: url("/art/bg-paws.webp") center top / cover no-repeat;
-  opacity: 0.6;
+  background:
+    linear-gradient(rgba(250, 245, 235, 0.4), rgba(250, 245, 235, 0.4)),
+    url("/art/bg-paws.webp") center top / cover no-repeat,
+    var(--paper-page);
   pointer-events: none;
   content: "";
 }
@@ -225,6 +227,7 @@
     margin: 24px auto;
     border: 1.5px solid rgba(255, 253, 248, 0.94);
     border-radius: 36px;
+    background-color: var(--paper-page);
     box-shadow: 0 28px 72px rgba(105, 80, 56, 0.14),
       0 4px 16px rgba(105, 80, 56, 0.06);
     overflow-x: clip;

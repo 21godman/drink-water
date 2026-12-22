@@ -35,6 +35,14 @@ body {
   touch-action: manipulation;
 }
 
+/* 手機版底色與固定背景一致，回彈時不會露出色差 */
+@media (max-width: 599.98px) {
+  html,
+  body {
+    background: var(--paper-page);
+  }
+}
+
 /* 和紙細微纖維質感疊層 */
 body::before {
   position: fixed;
