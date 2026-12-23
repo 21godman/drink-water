@@ -112,6 +112,8 @@ npm run supabase:deploy
 - `supabase:advisors`：檢查 linked 雲端資料庫的安全與效能建議。
 - `supabase:deploy`：透過 Supabase API 在雲端打包並部署 Edge Functions。
 
+Push 到 `main` 且變更 `supabase/functions/**` 或 `supabase/config.toml` 時，GitHub Actions（`.github/workflows/deploy-supabase-functions.yml`）也會在 lint 與測試通過後自動部署 Edge Functions（也可手動觸發 `workflow_dispatch`）。只需要在 GitHub repository 的 Settings → Secrets and variables → Actions → Secrets 加入 `SUPABASE_ACCESS_TOKEN`（Project Ref 會自動從既有 `VITE_SUPABASE_URL` variable 取得，亦可用 `SUPABASE_PROJECT_REF` variable 覆寫）。
+
 從註冊帳號、建立 Project 到手機實機驗證的完整步驟，請依 [`docs/web-push-setup.md`](docs/web-push-setup.md) 操作。
 
 ## 發布到 GitHub Pages
