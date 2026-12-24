@@ -1,6 +1,7 @@
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
+import { contentSecurityPolicyPlugin } from "./contentSecurityPolicy";
 
 const base = process.env.VITE_BASE_PATH ?? "/";
 // Bump this (and ?v= in index.html / public/push-handler.js) whenever app icons change.
@@ -14,6 +15,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    contentSecurityPolicyPlugin(),
     VitePWA({
       registerType: "autoUpdate",
       manifest: {
