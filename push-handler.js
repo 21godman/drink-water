@@ -1,5 +1,18 @@
 /* global self, URL */
 
+// Notifications may only open this app, whatever URL the payload carries. The
+// scope ends with "/", so other sites on the same origin do not match either.
+function appUrl(value) {
+  const scope = self.registration.scope;
+  try {
+    const { href } = new URL(value, scope);
+    if (href.startsWith(scope)) return href;
+  } catch {
+    // Fall back to the app itself below.
+  }
+  return scope;
+}
+
 self.addEventListener("push", (event) => {
   let payload = {};
   try {
@@ -14,10 +27,7 @@ self.addEventListener("push", (event) => {
     typeof payload.body === "string"
       ? payload.body
       : "你再不喝水，我就要游出來敲你螢幕囉喵";
-  const targetUrl = new URL(
-    typeof payload.url === "string" ? payload.url : "./",
-    self.registration.scope,
-  ).href;
+  const targetUrl = appUrl(payload.url ?? "./");
 
   event.waitUntil(
     self.registration.showNotification(title, {
@@ -35,20 +45,20 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl =
-    typeof event.notification.data?.url === "string"
-      ? event.notification.data.url
-      : self.registration.scope;
+  const targetUrl = appUrl(event.notification.data?.url ?? "./");
 
   event.waitUntil(
     self.clients
       .matchAll({ type: "window", includeUncontrolled: true })
       .then(async (clients) => {
-        for (const client of clients) {
-          if ("navigate" in client) await client.navigate(targetUrl);
-          if ("focus" in client) return client.focus();
-        }
-        return self.clients.openWindow(targetUrl);
+        const client = clients.find(({ url }) =>
+          url.startsWith(self.registration.scope),
+        );
+        if (!client) return self.clients.openWindow(targetUrl);
+        // A window this worker does not control yet refuses to navigate; it
+        // still shows the app, so focusing it is enough.
+        await client.navigate(targetUrl).catch(() => undefined);
+        return client.focus();
       }),
   );
 });
