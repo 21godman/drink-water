@@ -118,7 +118,7 @@ Push 到 `main` 且變更 `supabase/functions/**` 或 `supabase/config.toml` 時
 
 ## 發布到 GitHub Pages
 
-Push 到 `main` 後，GitHub Actions（`.github/workflows/deploy.yml`）會自動執行 lint、完整測試與 build，全部通過才更新網站。
+Push 到 `main` 後，GitHub Actions（`.github/workflows/deploy.yml`）會自動執行 lint、完整測試與 build，全部通過才更新網站。會執行第三方套件的工作只有讀取權限；發布工作才有寫入權限，而且只用 git，不執行任何套件。Actions 以 commit SHA 鎖定版本。
 
 Actions 需要在 GitHub repository 的 Settings → Secrets and variables → Actions → Variables 設定四個公開值：`VITE_SUPABASE_URL`、`VITE_SUPABASE_PUBLISHABLE_KEY`、`VITE_VAPID_PUBLIC_KEY`、`VITE_TURNSTILE_SITE_KEY`。缺少任何一個就不會發布。
 

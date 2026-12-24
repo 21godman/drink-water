@@ -5,17 +5,19 @@ on:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: deploy-pages
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  # 會執行第三方套件的工作只有讀取權限，拿不到可以改網站或程式碼的 token。
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
     env:
       # 這四個都是會打包進前端的公開值，放在 repository Variables；不要放任何秘密。
       VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
@@ -35,23 +37,62 @@ jobs:
           done
           exit "$missing"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: npm
 
       - run: npm ci
 
-      # predeploy 會先跑 lint、測試與 build，任何一項失敗就不會發布。
-      - name: Test, build and publish
+      # 任何一項失敗就不會發布。
+      - run: npm run lint
+      - run: npm run test
+      - run: npm run build:pages
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: site
+          path: dist
+          if-no-files-found: error
+          retention-days: 1
+
+  # 只有這個工作能寫入 repository，而且只用 git，不安裝也不執行任何套件。
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: gh-pages
+          path: site
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: site
+          path: dist
+
+      - name: Publish to gh-pages
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
+          test -s dist/index.html
+          find site -mindepth 1 -maxdepth 1 ! -name .git ! -name .nojekyll -exec rm -rf {} +
+          cp -R dist/. site/
+          cd site
+          git add --all
+          if git diff --cached --quiet; then
+            echo "No changes to publish."
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          npm run deploy
+          git commit --quiet --message "Deploy ${GITHUB_SHA}"
+          git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:gh-pages
