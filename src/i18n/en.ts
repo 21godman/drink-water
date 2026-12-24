@@ -137,7 +137,7 @@ export const en: TranslationTable = {
   "settings.irreversible": "Cannot be undone",
   "settings.clearTitle": "Clear all local data?",
   "settings.closeClear": "Close clear-data confirmation",
-  "settings.clearDescription": "Body details, daily goal, all containers, the last 7 days of records, and your aquarium progress will be deleted forever. The cloud reminder device will also be removed. If offline, this finishes when you reconnect.",
+  "settings.clearDescription": "Body details, daily goal, all containers, the last 7 days of records, and your aquarium progress will be deleted forever. Your cloud reminder data will also be deleted. If offline, this finishes when you reconnect.",
   "settings.clearFallback": "Could not clear local data",
   "settings.clearing": "Clearing…",
   "settings.confirmClear": "Clear data",

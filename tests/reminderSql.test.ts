@@ -48,6 +48,10 @@ beforeAll(async () => {
     create function auth.uid() returns uuid language sql stable as
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     grant usage on schema auth to authenticated;
+    create schema cron;
+    create table cron.job (jobname text primary key, schedule text, command text);
+    create function cron.schedule(text, text, text) returns bigint language sql as
+      $$ insert into cron.job values ($1, $2, $3); select 1::bigint $$;
     create schema extensions;
     create function extensions.gen_random_bytes(length integer) returns bytea language sql volatile as
       $$ select substring(decode(replace(gen_random_uuid()::text, '-', ''), 'hex') from 1 for length) $$;
@@ -66,6 +70,7 @@ beforeAll(async () => {
   await db.exec(sql("20260906113552_stop_reminder_retries.sql"));
   await db.exec(sql("20261221150411_reset_all_auth_on_owner_recovery.sql"));
   await db.exec(sql("20261224175135_limit_push_subscriptions_per_member.sql"));
+  await db.exec(sql("20261224175845_delete_member_cloud_data.sql"));
   migratedStatuses = (await db.query<{ status: string; error_message: string }>("select status, error_message from public.notification_deliveries")).rows;
   await db.exec("truncate auth.users cascade");
 }, 30_000);
@@ -162,6 +167,49 @@ describe("reminder SQL migrations", () => {
     await db.query("select public.disable_push_subscriptions($1)", [userId]);
     expect(await begin(delivery.delivery_id)).toBe(false);
     expect((await db.query("select enabled from public.reminder_preferences")).rows).toEqual([{ enabled: false }]);
+  });
+
+  it("清除資料會刪掉這位成員的雲端資料，不影響別人，也不能重設邀請碼次數限制", async () => {
+    await db.query("select public.register_push_subscription($1, 'https://push.example.test/other', 'key', 'auth', null, 'en')", [otherId]);
+    await db.query("insert into public.invite_redemption_limits(user_id, failure_count) values ($1, 5)", [userId]);
+    const [delivery] = await claim();
+    await db.query("select public.delete_member_cloud_data($1)", [userId]);
+
+    const count = async (table: string, user: string) =>
+      (await db.query<{ count: number }>(`select count(*)::int as count from public.${table} where user_id = $1`, [user])).rows[0].count;
+    for (const table of ["members", "reminder_preferences", "push_subscriptions", "notification_deliveries"]) {
+      expect(await count(table, userId)).toBe(0);
+    }
+    expect(await count("members", otherId)).toBe(1);
+    expect(await count("push_subscriptions", otherId)).toBe(1);
+    expect(await count("invite_redemption_limits", userId)).toBe(1);
+
+    // A delivery claimed before the deletion is neither sent nor an error.
+    expect(await begin(delivery.delivery_id)).toBe(false);
+    await finish(delivery.delivery_id, true);
+    // Retrying after a lost response is safe.
+    await db.query("select public.delete_member_cloud_data($1)", [userId]);
+  });
+
+  it("owner 清除資料後可重新建立 owner，其他成員保留", async () => {
+    await db.query("update public.members set role = 'owner' where user_id = $1", [userId]);
+    await db.query("select public.create_member_invite($1)", [userId]);
+    await db.query("select public.delete_member_cloud_data($1)", [userId]);
+    expect((await db.query("select * from private.bootstrap_owner_invite()")).rows).toHaveLength(1);
+    expect((await db.query("select user_id from public.members where revoked_at is null")).rows).toEqual([{ user_id: otherId }]);
+  });
+
+  it("每天清掉超過 30 天的發送紀錄，只有後端能刪除", async () => {
+    await db.exec(`insert into public.notification_deliveries(user_id, subscription_id, scheduled_for, status, created_at)
+      values ('${userId}', '${subscriptionId}', now() - interval '31 days', 'sent', now() - interval '31 days'),
+             ('${userId}', '${subscriptionId}', now() - interval '29 days', 'sent', now() - interval '29 days')`);
+    const [job] = (await db.query<{ command: string }>("select command from cron.job where jobname = 'drink-water-prune-deliveries'")).rows;
+    await db.exec(job.command);
+    expect((await db.query("select created_at > now() - interval '30 days' as recent from public.notification_deliveries")).rows)
+      .toEqual([{ recent: true }]);
+    expect((await db.query(`select has_function_privilege('authenticated', 'public.delete_member_cloud_data(uuid)', 'EXECUTE') as clear,
+      has_function_privilege('service_role', 'private.prune_notification_deliveries()', 'EXECUTE') as prune`)).rows)
+      .toEqual([{ clear: false, prune: false }]);
   });
 
   it("404／410 永久停用訂閱，之後不再排給該訂閱", async () => {

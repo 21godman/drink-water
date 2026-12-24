@@ -135,7 +135,7 @@ export const zhTW = {
   "settings.irreversible": "無法復原",
   "settings.clearTitle": "清除全部本機資料？",
   "settings.closeClear": "關閉清除資料確認",
-  "settings.clearDescription": "身體資料、每日目標、所有容器、最近 7 天的喝水紀錄與水族箱進度都會永久刪除。雲端提醒裝置會一併解除；離線時將在恢復連線後自動完成。",
+  "settings.clearDescription": "身體資料、每日目標、所有容器、最近 7 天的喝水紀錄與水族箱進度都會永久刪除。雲端的提醒資料也會一併刪除；離線時將在恢復連線後自動完成。",
   "settings.clearFallback": "無法清除本機資料",
   "settings.clearing": "正在清除…",
   "settings.confirmClear": "確認清除",

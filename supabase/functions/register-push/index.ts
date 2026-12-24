@@ -31,8 +31,8 @@ Deno.serve(async (request) => {
     const admin = createAdminClient();
 
     if (request.method === "DELETE") {
-      const { error } = await admin.rpc("disable_push_subscriptions", {
-        subscription_user_id: user.id,
+      const { error } = await admin.rpc("delete_member_cloud_data", {
+        member_user_id: user.id,
       });
       if (error) throw error;
       return jsonResponse({ removed: true });

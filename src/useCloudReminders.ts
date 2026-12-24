@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { translate, type TranslationKey } from "./i18n";
 import type {
   CloudReminders,
@@ -53,6 +54,15 @@ async function browserSubscription(): Promise<PushSubscription | null> {
   return registration.pushManager.getSubscription();
 }
 
+async function unsubscribeBrowserPush(): Promise<boolean> {
+  try {
+    const subscription = await browserSubscription();
+    return !subscription || await subscription.unsubscribe();
+  } catch {
+    return false;
+  }
+}
+
 export function useCloudReminders({
   isInstalled,
   isOnline,
@@ -83,6 +93,7 @@ export function useCloudReminders({
   const [generatedInvite, setGeneratedInvite] =
     useState<GeneratedInvite | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const removalTaskRef = useRef<Promise<void> | null>(null);
 
   const refresh = useCallback(async () => {
     const supabase = getSupabaseClient();
@@ -484,7 +495,7 @@ export function useCloudReminders({
     setCloudCleanupPending(false);
   }, []);
 
-  const removeCloudIdentity = useCallback(async () => {
+  const runCloudIdentityRemoval = useCallback(async () => {
     const supabase = getSupabaseClient();
     if (!supabase) {
       clearPendingCloudCleanup();
@@ -499,12 +510,25 @@ export function useCloudReminders({
     setBusy(true);
     setError(null);
     try {
+      // Stop notifications on this device first. This needs no session, and the
+      // push service then rejects the old endpoint even if the server call fails.
+      const browserRemoved = await unsubscribeBrowserPush();
+
       const {
         data: { session },
+        error: sessionError,
       } = await supabase.auth.getSession();
+      // A network failure is not the same as having no session: keep the retry.
+      if (isAuthRetryableFetchError(sessionError)) throw sessionError;
       if (!session) {
+        if (!browserRemoved) throw new Error(t("cloud.browserRemovalFailed"));
         clearPendingCloudCleanup();
         setCloudCleanupPending(false);
+        setMembershipRole(null);
+        setSubscriptionActive(false);
+        setServerSettings(null);
+        setNextReminderAt(null);
+        setGeneratedInvite(null);
         return;
       }
 
@@ -521,14 +545,11 @@ export function useCloudReminders({
           ),
         );
       }
-      const subscription = await browserSubscription();
-      if (subscription && !await subscription.unsubscribe()) {
-        throw new Error(t("cloud.browserRemovalFailed"));
-      }
       const { error: signOutError } = await supabase.auth.signOut({
         scope: "local",
       });
       if (signOutError) throw signOutError;
+      if (!browserRemoved) throw new Error(t("cloud.browserRemovalFailed"));
       clearPendingCloudCleanup();
       setCloudCleanupPending(false);
       setMembershipRole(null);
@@ -545,6 +566,15 @@ export function useCloudReminders({
     }
   }, [isOnline, language, t]);
 
+  // Clearing data also resets the language, which reruns the retry effect below
+  // while the first removal is still going. Both callers share one run.
+  const removeCloudIdentity = useCallback(() => {
+    removalTaskRef.current ??= runCloudIdentityRemoval().finally(() => {
+      removalTaskRef.current = null;
+    });
+    return removalTaskRef.current;
+  }, [runCloudIdentityRemoval]);
+
   useEffect(() => {
     if (!isOnline || loading || !hasPendingCloudCleanup()) return;
     void removeCloudIdentity();
@@ -554,6 +584,7 @@ export function useCloudReminders({
     if (
       !isOnline ||
       loading ||
+      cloudCleanupPending ||
       !membershipRole ||
       !subscriptionActive
     ) {
@@ -579,6 +610,7 @@ export function useCloudReminders({
       cancelled = true;
     };
   }, [
+    cloudCleanupPending,
     isOnline,
     language,
     loading,

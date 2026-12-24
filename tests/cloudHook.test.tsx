@@ -1,3 +1,4 @@
+import { AuthRetryableFetchError } from "@supabase/supabase-js";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useCloudReminders } from "../src/useCloudReminders";
@@ -380,5 +381,95 @@ describe("useCloudReminders subscription reconciliation", () => {
     });
     expect(subscription.unsubscribe).toHaveBeenCalledTimes(1);
     expect(client.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+  });
+
+  describe("清除雲端身分", () => {
+    async function setup() {
+      const subscription = {
+        endpoint: "https://push.example/subscription",
+        options: {
+          applicationServerKey: new Uint8Array([1, 2, 3, 4]).buffer,
+        },
+        unsubscribe: vi.fn().mockResolvedValue(true),
+      };
+      const client = supabaseClient(null);
+      installPushBrowser(subscription as unknown as PushSubscription);
+      supabaseMocks.getSupabaseClient.mockReturnValue(client);
+      const initialProps: { language: "zh-TW" | "en" } = { language: "en" };
+      const { result, rerender } = renderHook(
+        ({ language }: { language: "zh-TW" | "en" }) =>
+          useCloudReminders({ isInstalled: true, isOnline: true, language }),
+        { initialProps },
+      );
+      await waitFor(() => expect(result.current.subscriptionActive).toBe(true));
+      await waitFor(() => expect(client.functions.invoke).toHaveBeenCalled());
+      client.functions.invoke.mockClear();
+      const clear = () => act(async () => {
+        result.current.prepareCloudIdentityRemoval();
+        await result.current.removeCloudIdentity();
+      });
+      return { subscription, client, result, rerender, clear };
+    }
+
+    it("登入已失效時仍會關掉這台的推播", async () => {
+      const { subscription, client, result, clear } = await setup();
+      client.auth.getSession.mockResolvedValue({ data: { session: null } });
+      await clear();
+      expect(subscription.unsubscribe).toHaveBeenCalledTimes(1);
+      expect(result.current.cloudCleanupPending).toBe(false);
+      expect(result.current.membershipRole).toBeNull();
+    });
+
+    it("伺服器拒絕時仍會關掉這台的推播，並保留重試", async () => {
+      const { subscription, client, result, clear } = await setup();
+      client.functions.invoke.mockResolvedValue({ data: null, error: new Error("401") });
+      await clear();
+      expect(subscription.unsubscribe).toHaveBeenCalledTimes(1);
+      expect(client.auth.signOut).not.toHaveBeenCalled();
+      expect(result.current.cloudCleanupPending).toBe(true);
+    });
+
+    it("瀏覽器解除失敗時仍刪除雲端資料，並保留重試", async () => {
+      const { subscription, client, result, clear } = await setup();
+      subscription.unsubscribe.mockRejectedValue(new Error("push service unavailable"));
+      await clear();
+      expect(client.functions.invoke).toHaveBeenCalledWith("register-push", { method: "DELETE" });
+      expect(client.auth.signOut).toHaveBeenCalledTimes(1);
+      expect(result.current.cloudCleanupPending).toBe(true);
+    });
+
+    it("網路失敗讀不到登入狀態時，不會誤判為已清除", async () => {
+      const { client, result, clear } = await setup();
+      client.auth.getSession.mockResolvedValue({
+        data: { session: null },
+        error: new AuthRetryableFetchError("offline", 0),
+      } as never);
+      await clear();
+      expect(result.current.cloudCleanupPending).toBe(true);
+    });
+
+    it("清除途中語言改變，只清除一次，也不會重新登記推播", async () => {
+      const { client, result, rerender } = await setup();
+      let finishDelete = () => {};
+      client.functions.invoke.mockImplementation(() => new Promise((resolve) => {
+        finishDelete = () => resolve({ data: {}, error: null });
+      }));
+      let removal = Promise.resolve();
+      act(() => {
+        result.current.prepareCloudIdentityRemoval();
+        removal = result.current.removeCloudIdentity();
+      });
+      await waitFor(() => expect(client.functions.invoke).toHaveBeenCalled());
+      rerender({ language: "zh-TW" });
+      await act(async () => {
+        await Promise.resolve();
+        finishDelete();
+        await removal;
+      });
+      expect(client.functions.invoke.mock.calls).toEqual([
+        ["register-push", { method: "DELETE" }],
+      ]);
+      expect(result.current.cloudCleanupPending).toBe(false);
+    });
   });
 });

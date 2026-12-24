@@ -243,4 +243,4 @@ select * from private.recover_owner_invite();
 
 完成後，owner 用新邀請碼重新加入；原本的一般 member 若需要雲端提醒，也要再由新 owner 產生新邀請碼重新加入。
 
-App 內主動清除資料時，會先清除 IndexedDB 的使用者資料（只保留版本與清除標記），再解除雲端 Push Subscription 與匿名 session；若當下離線，裝置會保存不含敏感資料的待清理旗標，並在下次啟動或恢復網路後自動重試。Owner 身分一旦解除仍無法從前端復原，需要執行上述 recovery。
+App 內主動清除資料時，會先清除 IndexedDB 的使用者資料（只保留版本與清除標記），再解除這台裝置的推播、刪除雲端的提醒資料與成員資格，並登出匿名 session；若當下離線，裝置會保存不含敏感資料的待清理旗標，並在下次啟動或恢復網路後自動重試。Owner 身分一旦解除仍無法從前端復原。如果 owner 是在 App 內清除資料且雲端清理已完成，執行 `select * from private.bootstrap_owner_invite();` 即可取得新的 owner 邀請碼，不影響其他成員；其他情況才需要執行上述 recovery。

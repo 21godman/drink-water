@@ -40,7 +40,7 @@
 6. 寫入失敗時停止佇列、保留待存操作並提供重試。新增操作用固定 ID 去重；同筆修改以最後保存為準，修改已刪除的紀錄不會重新新增。
 7. `BroadcastChannel` 只通知資料版本變動，各分頁重新從 IndexedDB 讀取資料；回到前景或取得焦點也會重新讀取。不支援分頁通知時，原子保存仍然有效。
 8. 清除資料會以不含使用者資料的空值取代快照，增加 revision 並換一個隨機 resetId。清除前排隊的操作因 resetId 不同而被捨棄，不能復活舊資料。清除進行中暫停本分頁的新操作。
-9. 清除前仍會先保存待雲端清理旗標；本機清除成功後解除 Push Subscription 與匿名 session。離線或暫時失敗時，於下次啟動或恢復網路後重試雲端清理。這不等於重試發送通知。
+9. 清除前仍會先保存待雲端清理旗標；本機清除成功後，先解除這台瀏覽器的 Push Subscription（不需要有效登入），再由伺服器刪除該成員的提醒設定、訂閱、發送紀錄與成員資格，最後登出匿名 session。匿名 Auth user 本身與邀請碼嘗試次數會保留，避免藉由清除資料重設次數限制。離線或暫時失敗時，於下次啟動或恢復網路後重試雲端清理。這不等於重試發送通知。
 
 舊快照自動補上 `revision: 0`、`resetId: "legacy"`。資料庫使用 version 3：version 2 的舊程式不認得 `aquarium`，保存時會把它洗掉，所以升版讓舊程式無法再開啟或寫入。代價是退回舊版 App 時會打不開資料（資料仍在，換回新版即可讀取）；之後若新增舊程式會遺失的資料，也要再升版。載入缺少 `aquarium` 欄位的舊版快照時，`normalizeAppState` 會透過 `createAquariumStateFromRecords` 自動回溯計算現有 7 天內的非示範紀錄並裝備前 6 隻已解鎖夥伴。`aquarium` 有不合法內容時，`repairAquariumState` 只移除壞掉的部分，缺少的日期再用現有紀錄補回，不會擋下整個 App。升級時若有舊頁面占用，先關閉其他舊分頁／PWA 視窗，再重新開啟新版；不要清除瀏覽器資料。
 
@@ -105,7 +105,7 @@ Supabase 只處理 App 關閉後仍需運作的能力：匿名裝置身分、一
 
 第一位 owner 由 SQL Editor 呼叫 `private.bootstrap_owner_invite()` 取得一次性代碼。一般使用者完成 Turnstile 後建立匿名 Auth user，再透過 `redeem-invite` 原子兌換。只有 active owner 可呼叫 `create-invite`；owner 裝置遺失或需全部重置時由 SQL Editor 執行 `private.recover_owner_invite()`，會停用所有提醒與推播訂閱、取消尚未開始發送的工作、撤銷所有成員（owner 與一般 member）、刪除所有舊邀請碼，並產生一組新的 24 小時 owner 邀請碼。
 
-Cron 每小時的第 0 與第 30 分鐘呼叫 `send-reminders`。開始與結束時間只能選整點或半點。資料庫先將到期時槽推進到下一個未來時間，再以 `(subscription_id, scheduled_for)` 去重 delivery；每個時段最多嘗試送出一次，失敗或逾時就等下一個正常時段。Push endpoint 回傳 404／410 時永久停用該 subscription。
+Cron 每小時的第 0 與第 30 分鐘呼叫 `send-reminders`。開始與結束時間只能選整點或半點。資料庫先將到期時槽推進到下一個未來時間，再以 `(subscription_id, scheduled_for)` 去重 delivery；每個時段最多嘗試送出一次，失敗或逾時就等下一個正常時段。Push endpoint 回傳 404／410 時永久停用該 subscription。發送紀錄只保留 30 天，由每日排程 `drink-water-prune-deliveries` 清除。
 
 領取時只接受尚未嘗試、未過期且提醒／成員／訂閱都有效的工作。超過原定時間兩分鐘的工作略過；已開始但超過五分鐘未完成的工作結束為失敗，永不重新領取。
 
