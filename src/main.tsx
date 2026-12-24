@@ -13,6 +13,10 @@ if (!root) {
 
 installZoomPrevention();
 
+// Loaded separately so the large font stylesheet never blocks the first paint.
+// If it fails, the system fonts stay in use.
+void import("./fonts").catch(() => undefined);
+
 async function bootstrap() {
   try {
     await resetLegacyStorageIfNeeded();

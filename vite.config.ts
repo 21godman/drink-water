@@ -8,6 +8,10 @@ const iconVersion = "2";
 
 export default defineConfig({
   base,
+  build: {
+    // Keep every font a separate file, so font-src does not need "data:".
+    assetsInlineLimit: (file) => (file.endsWith(".woff2") ? false : undefined),
+  },
   plugins: [
     react(),
     VitePWA({
@@ -48,6 +52,20 @@ export default defineConfig({
         ignoreURLParametersMatching: [/^v$/],
         importScripts: ["push-handler.js"],
         navigateFallback: "index.html",
+        // The fonts are too large to precache (about 5 MB), so keep only the
+        // parts a device has used. File names carry a content hash.
+        runtimeCaching: [
+          {
+            urlPattern: ({ request, sameOrigin }) =>
+              sameOrigin && request.destination === "font",
+            handler: "CacheFirst",
+            options: {
+              cacheName: "fonts",
+              expiration: { maxEntries: 150 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+        ],
         skipWaiting: true,
       },
       devOptions: {

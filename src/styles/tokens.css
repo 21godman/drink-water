@@ -32,9 +32,11 @@
   --hairline-strong: rgba(118, 95, 74, 0.24);
 
   /* 字體系統：Nunito（英數圓潤）＋ Noto Sans TC（完整繁中）＋ Noto Sans Thai（同家族泰文） */
-  --font-sans: "Nunito", "Noto Sans TC", "Noto Sans Thai", "PingFang TC",
+  --font-sans: "Nunito Variable", "Noto Sans TC Variable",
+    "Noto Sans Thai Variable", "PingFang TC",
     "Noto Sans", "Thonburi", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-display: "Nunito", "Noto Sans TC", "Noto Sans Thai", "PingFang TC",
+  --font-display: "Nunito Variable", "Noto Sans TC Variable",
+    "Noto Sans Thai Variable", "PingFang TC",
     system-ui, sans-serif;
 
   /* 字階系統（確保行動裝置良好可讀性） */

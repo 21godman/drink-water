@@ -68,7 +68,7 @@ IndexedDB version 3 沿用原本的 object store。載入舊快照時，如果�
 ## PWA 資源與更新流程
 
 1. Production build 產生 Manifest、Service Worker 與帶版本的靜態資源清單；開發模式不註冊 Service Worker。
-2. 首次線上開啟後，Service Worker 預先快取 App shell、樣式與圖示，之後可離線重新載入前端入口。
+2. 首次線上開啟後，Service Worker 預先快取 App shell、樣式與圖示，之後可離線重新載入前端入口。字型隨 App 一起發布，不連線到 Google；只有用過的字型檔會存進 Cache Storage 的 `fonts`。
 3. 喝水資料仍只由 IndexedDB 管理，不會寫入 Cache Storage，也不會使用 localStorage 備份。
 4. localStorage 只保存「已關閉主動安裝提示」與待雲端清理時間；後者不包含 JWT、Push endpoint 或喝水資料，Supabase session 仍由 Auth SDK 自己管理。
 5. 新 Service Worker 下載完成後會自動啟用並重新載入頁面，不需要使用者操作。
