@@ -1,5 +1,3 @@
-import { corsHeaders } from "./cors.ts";
-
 export function jsonResponse(
   body: unknown,
   status = 200,
@@ -8,7 +6,6 @@ export function jsonResponse(
   return new Response(JSON.stringify(body), {
     status,
     headers: {
-      ...corsHeaders,
       "Content-Type": "application/json; charset=utf-8",
       ...extraHeaders,
     },

@@ -1,4 +1,4 @@
-import { handleCors } from "../_shared/cors.ts";
+import { withCors } from "../_shared/cors.ts";
 import { errorResponse, jsonResponse, readJson } from "../_shared/http.ts";
 import {
   createAdminClient,
@@ -19,9 +19,7 @@ type RegisterBody = {
   language?: NotificationLanguage;
 };
 
-Deno.serve(async (request) => {
-  const cors = handleCors(request);
-  if (cors) return cors;
+Deno.serve(withCors(async (request) => {
   if (request.method !== "POST" && request.method !== "DELETE") {
     return errorResponse("method_not_allowed", "只接受 POST 或 DELETE。", 405);
   }
@@ -65,4 +63,4 @@ Deno.serve(async (request) => {
     console.error("register-push failed", safeErrorMessage(error));
     return errorResponse("server_error", "暫時無法保存推播訂閱。", 500);
   }
-});
+}));

@@ -1,4 +1,4 @@
-import { handleCors } from "../_shared/cors.ts";
+import { withCors } from "../_shared/cors.ts";
 import { errorResponse, jsonResponse, readJson } from "../_shared/http.ts";
 import {
   createAdminClient,
@@ -10,9 +10,7 @@ import { safeErrorMessage } from "../_shared/validation.ts";
 type RedeemBody = { code?: unknown };
 type RedeemResult = { outcome: string; member_role: "owner" | "member" | null };
 
-Deno.serve(async (request) => {
-  const cors = handleCors(request);
-  if (cors) return cors;
+Deno.serve(withCors(async (request) => {
   if (request.method !== "POST") {
     return errorResponse("method_not_allowed", "只接受 POST。", 405);
   }
@@ -66,4 +64,4 @@ Deno.serve(async (request) => {
     console.error("redeem-invite failed", safeErrorMessage(error));
     return errorResponse("server_error", "暫時無法兌換邀請碼。", 500);
   }
-});
+}));

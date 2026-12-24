@@ -187,7 +187,7 @@ npm run build:pages
 npm run deploy
 ```
 
-正式網站是 <https://21godman.github.io/drink-water/>。
+正式網站是 <https://21godman.github.io/drink-water/>。若網站換網址，要同步更新 `supabase/functions/_shared/cors.ts` 的允許名單。
 
 ## 9. 網站發布後建立第一位 owner
 

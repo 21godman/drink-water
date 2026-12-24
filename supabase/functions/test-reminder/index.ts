@@ -1,5 +1,5 @@
 import webpush from "web-push";
-import { handleCors } from "../_shared/cors.ts";
+import { withCors } from "../_shared/cors.ts";
 import { errorResponse, jsonResponse, readJson } from "../_shared/http.ts";
 import {
   createAdminClient,
@@ -40,9 +40,7 @@ function pushStatusCode(error: unknown): number | null {
   return typeof statusCode === "number" ? statusCode : null;
 }
 
-Deno.serve(async (request) => {
-  const cors = handleCors(request);
-  if (cors) return cors;
+Deno.serve(withCors(async (request) => {
   if (request.method !== "POST") {
     return errorResponse("method_not_allowed", "只接受 POST。", 405);
   }
@@ -144,4 +142,4 @@ Deno.serve(async (request) => {
     console.error("test-reminder failed", safeErrorMessage(error));
     return errorResponse("server_error", "測試通知傳送失敗。", 500);
   }
-});
+}));

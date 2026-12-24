@@ -1,4 +1,4 @@
-import { handleCors } from "../_shared/cors.ts";
+import { withCors } from "../_shared/cors.ts";
 import { errorResponse, jsonResponse } from "../_shared/http.ts";
 import {
   createAdminClient,
@@ -9,9 +9,7 @@ import { safeErrorMessage } from "../_shared/validation.ts";
 
 type InviteResult = { code: string; expires_at: string };
 
-Deno.serve(async (request) => {
-  const cors = handleCors(request);
-  if (cors) return cors;
+Deno.serve(withCors(async (request) => {
   if (request.method !== "POST") {
     return errorResponse("method_not_allowed", "只接受 POST。", 405);
   }
@@ -42,4 +40,4 @@ Deno.serve(async (request) => {
     console.error("create-invite failed", safeErrorMessage(error));
     return errorResponse("server_error", "暫時無法產生邀請碼。", 500);
   }
-});
+}));

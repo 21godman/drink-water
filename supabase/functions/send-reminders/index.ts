@@ -1,5 +1,4 @@
 import webpush from "web-push";
-import { handleCors } from "../_shared/cors.ts";
 import { errorResponse, jsonResponse } from "../_shared/http.ts";
 import { createAdminClient } from "../_shared/supabase.ts";
 import { safeErrorMessage } from "../_shared/validation.ts";
@@ -30,8 +29,6 @@ function constantTimeEqual(left: string, right: string): boolean {
 }
 
 Deno.serve(async (request) => {
-  const cors = handleCors(request);
-  if (cors) return cors;
   if (request.method !== "POST") {
     return errorResponse("method_not_allowed", "只接受 POST。", 405);
   }
