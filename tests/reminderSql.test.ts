@@ -71,6 +71,7 @@ beforeAll(async () => {
   await db.exec(sql("20261221150411_reset_all_auth_on_owner_recovery.sql"));
   await db.exec(sql("20261224175135_limit_push_subscriptions_per_member.sql"));
   await db.exec(sql("20261224175845_delete_member_cloud_data.sql"));
+  await db.exec(sql("20261224180450_prevent_push_subscription_takeover.sql"));
   migratedStatuses = (await db.query<{ status: string; error_message: string }>("select status, error_message from public.notification_deliveries")).rows;
   await db.exec("truncate auth.users cascade");
 }, 30_000);
@@ -292,6 +293,23 @@ describe("reminder SQL migrations", () => {
     const claimed = (await db.query<{ endpoint: string }>("select endpoint from public.claim_due_deliveries(now(), 100)")).rows;
     expect(claimed).toHaveLength(4);
     expect(claimed.map(row => row.endpoint)).toContain("https://push.example.test/other");
+  });
+
+  it("只知道網址不能搶走別人的訂閱；金鑰相同才代表同一個瀏覽器", async () => {
+    const register = (p256dh: string, auth: string) => db.query(
+      "select public.register_push_subscription($1, 'https://push.example.test/device', $2, $3, null, 'en')", [otherId, p256dh, auth],
+    );
+    const row = async () => (await db.query("select user_id, p256dh from public.push_subscriptions")).rows;
+
+    await db.exec("savepoint attempt");
+    for (const keys of [["stolen", "stolen"], ["key", "stolen"], ["stolen", "auth"]]) {
+      await expect(register(keys[0], keys[1])).rejects.toThrow("push_endpoint_already_registered");
+      await db.exec("rollback to savepoint attempt");
+    }
+    expect(await row()).toEqual([{ user_id: userId, p256dh: "key" }]);
+
+    await register("key", "auth");
+    expect(await row()).toEqual([{ user_id: otherId, p256dh: "key" }]);
   });
 
   it("登記訂閱只讓後端呼叫，非成員不能登記", async () => {
