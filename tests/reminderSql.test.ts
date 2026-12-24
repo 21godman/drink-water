@@ -43,6 +43,7 @@ beforeAll(async () => {
   // reminder functions below are loaded from the actual migration files.
   await db.exec(`
     create role anon; create role authenticated; create role service_role bypassrls;
+    alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
     create schema auth;
     create table auth.users (id uuid primary key);
     create function auth.uid() returns uuid language sql stable as
@@ -72,6 +73,7 @@ beforeAll(async () => {
   await db.exec(sql("20261224175135_limit_push_subscriptions_per_member.sql"));
   await db.exec(sql("20261224175845_delete_member_cloud_data.sql"));
   await db.exec(sql("20261224180450_prevent_push_subscription_takeover.sql"));
+  await db.exec(sql("20261224180604_restrict_client_table_privileges.sql"));
   migratedStatuses = (await db.query<{ status: string; error_message: string }>("select status, error_message from public.notification_deliveries")).rows;
   await db.exec("truncate auth.users cascade");
 }, 30_000);
@@ -318,6 +320,26 @@ describe("reminder SQL migrations", () => {
     await db.exec("update public.members set revoked_at = now()");
     await expect(db.query("select public.register_push_subscription($1, 'https://push.example.test/x', 'key', 'auth', null, 'en')", [userId]))
       .rejects.toThrow("active_member_required");
+  });
+
+  it("前端只能讀 App 需要的欄位，不能寫入，也讀不到推播金鑰", async () => {
+    const tables = ["members", "reminder_preferences", "push_subscriptions", "invite_codes", "invite_redemption_limits", "notification_deliveries"];
+    for (const role of ["anon", "authenticated"]) {
+      for (const table of tables) {
+        expect((await db.query("select has_table_privilege($1, $2, 'INSERT, UPDATE, DELETE, TRUNCATE') as allowed", [role, `public.${table}`])).rows)
+          .toEqual([{ allowed: false }]);
+      }
+    }
+    await db.exec("set local role authenticated");
+    await db.query("select set_config('request.jwt.claim.sub', $1, true)", [userId]);
+    // The exact columns the app reads.
+    expect((await db.query("select role from public.members")).rows).toEqual([{ role: "member" }]);
+    expect((await db.query("select enabled, start_time, end_time, interval_minutes, next_reminder_at from public.reminder_preferences")).rows).toHaveLength(1);
+    expect((await db.query("select disabled_at from public.push_subscriptions where endpoint = 'https://push.example.test/device'")).rows)
+      .toEqual([{ disabled_at: null }]);
+    await db.query("select set_config('request.jwt.claim.sub', $1, true)", [otherId]);
+    expect((await db.query("select disabled_at from public.push_subscriptions")).rows).toEqual([]);
+    await expect(db.query("select p256dh, auth from public.push_subscriptions")).rejects.toThrow("permission denied");
   });
 
   it("recover_owner_invite 清除所有授權、舊邀請碼與未送出通知，並產生可兌換的新 owner 邀請碼", async () => {
