@@ -6,6 +6,7 @@ import {
   requireUser,
   userAuthError,
 } from "../_shared/supabase.ts";
+import { PUSH_TIMEOUT_MS, withDeadline } from "../_shared/delivery-runner.ts";
 import {
   isPushEndpoint,
   safeErrorMessage,
@@ -95,7 +96,7 @@ Deno.serve(async (request) => {
 
     try {
       const message = notificationMessage(language);
-      await webpush.sendNotification(
+      await withDeadline(webpush.sendNotification(
         {
           endpoint: subscription.endpoint,
           keys: {
@@ -108,8 +109,8 @@ Deno.serve(async (request) => {
           url: "./",
           tag: "drink-water-test-reminder",
         }),
-        { TTL: 60, urgency: "high" },
-      );
+        { TTL: 60, urgency: "high", timeout: PUSH_TIMEOUT_MS },
+      ));
       return jsonResponse({ sent: true });
     } catch (pushError) {
       const statusCode = pushStatusCode(pushError);

@@ -1,8 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
-import { processDeliveries, type Delivery } from "../supabase/functions/_shared/delivery-runner";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  processDeliveries,
+  PUSH_TIMEOUT_MS,
+  withDeadline,
+  type Delivery,
+} from "../supabase/functions/_shared/delivery-runner";
 
 const delivery: Delivery = {
-  delivery_id: 1, endpoint: "https://push.example.test/device", p256dh: "key",
+  delivery_id: 1, endpoint: "https://fcm.googleapis.com/fcm/send/device", p256dh: "key",
   auth: "auth", attempt_count: 1, language: "zh-TW",
 };
 function operations() {
@@ -59,5 +64,51 @@ describe("one-attempt notification delivery", () => {
     await processDeliveries([delivery], ops);
     expect(ops.send).not.toHaveBeenCalled();
     expect(ops.finish).toHaveBeenCalledWith(1, expect.objectContaining({ success: false, message: "check unavailable" }));
+  });
+
+  it("舊資料裡不是推播服務的網址不會連線，只記錄失敗", async () => {
+    const ops = operations();
+    const result = await processDeliveries(
+      [{ ...delivery, endpoint: "https://attacker.example/x" }, { ...delivery, delivery_id: 2 }], ops,
+    );
+    expect(result).toMatchObject({ sent: 1, failed: 1 });
+    expect(ops.send).toHaveBeenCalledTimes(1);
+    expect(ops.finish).toHaveBeenCalledWith(1, expect.objectContaining({
+      success: false, permanent: false, message: "push_endpoint_not_allowed",
+    }));
+  });
+});
+
+describe("slow push endpoints", () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  it("沒有回應的網址到時限就算失敗", async () => {
+    vi.useFakeTimers();
+    const ops = operations();
+    ops.send.mockReturnValue(new Promise(() => undefined));
+    const running = processDeliveries([delivery], ops);
+    await vi.advanceTimersByTimeAsync(PUSH_TIMEOUT_MS);
+    expect(await running).toMatchObject({ sent: 0, failed: 1 });
+    expect(ops.finish).toHaveBeenCalledWith(1, expect.objectContaining({ message: "push_deadline_exceeded" }));
+  });
+
+  it("99 個卡住的網址不會讓最後一個人超過兩分鐘期限", async () => {
+    vi.useFakeTimers();
+    const startedAt = Date.now();
+    const ops = operations();
+    ops.begin.mockImplementation(async () => Date.now() - startedAt <= 120_000);
+    ops.send.mockImplementation((item: Delivery) => item.delivery_id === 100
+      ? Promise.resolve({ statusCode: 201 })
+      : new Promise(() => undefined));
+    const batch = Array.from({ length: 100 }, (_, index) => ({ ...delivery, delivery_id: index + 1 }));
+    const running = processDeliveries(batch, ops);
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(await running).toMatchObject({ claimed: 100, sent: 1, failed: 99, skipped: 0 });
+  });
+
+  it("準時完成時回傳結果並清掉計時器", async () => {
+    vi.useFakeTimers();
+    await expect(withDeadline(Promise.resolve("ok"))).resolves.toBe("ok");
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

@@ -1,4 +1,10 @@
 import type { NotificationLanguage } from "./notification-copy.ts";
+import { isPushEndpoint } from "./validation.ts";
+
+export const PUSH_TIMEOUT_MS = 10_000;
+// 100 claimed deliveries / 10 workers * 10 seconds stays inside the two-minute
+// window that begin_notification_delivery enforces.
+const DELIVERY_CONCURRENCY = 10;
 
 export type Delivery = {
   delivery_id: number;
@@ -34,20 +40,46 @@ export function pushFailure(error: unknown): DeliveryResult {
   };
 }
 
+// The web-push timeout only covers an idle socket. This one covers the whole
+// request, so a response that trickles in cannot hold up the batch.
+export async function withDeadline<T>(
+  operation: Promise<T>,
+  timeoutMs = PUSH_TIMEOUT_MS,
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      operation,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error("push_deadline_exceeded")),
+          timeoutMs,
+        );
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function processDeliveries(deliveries: Delivery[], operations: DeliveryOperations) {
   let sent = 0;
   let failed = 0;
   let skipped = 0;
   let finishErrors = 0;
 
-  for (const delivery of deliveries) {
+  const processOne = async (delivery: Delivery) => {
     let result: DeliveryResult;
     try {
+      // Rows saved before the endpoint allowlist existed are checked here too.
+      if (!isPushEndpoint(delivery.endpoint)) {
+        throw new Error("push_endpoint_not_allowed");
+      }
       if (!await operations.begin(delivery.delivery_id)) {
         skipped += 1;
-        continue;
+        return;
       }
-      const response = await operations.send(delivery);
+      const response = await withDeadline(operations.send(delivery));
       result = { success: true, permanent: false, statusCode: response.statusCode, message: null };
       sent += 1;
     } catch (error) {
@@ -63,6 +95,21 @@ export async function processDeliveries(deliveries: Delivery[], operations: Deli
       finishErrors += 1;
       operations.reportError(delivery.delivery_id, error);
     }
-  }
+  };
+
+  let nextIndex = 0;
+  const worker = async () => {
+    while (nextIndex < deliveries.length) {
+      const delivery = deliveries[nextIndex];
+      nextIndex += 1;
+      await processOne(delivery);
+    }
+  };
+  await Promise.all(
+    Array.from(
+      { length: Math.min(DELIVERY_CONCURRENCY, deliveries.length) },
+      worker,
+    ),
+  );
   return { claimed: deliveries.length, sent, failed, skipped, finishErrors };
 }

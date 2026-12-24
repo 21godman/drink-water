@@ -4,7 +4,11 @@ import { errorResponse, jsonResponse } from "../_shared/http.ts";
 import { createAdminClient } from "../_shared/supabase.ts";
 import { safeErrorMessage } from "../_shared/validation.ts";
 import { notificationMessage } from "../_shared/notification-copy.ts";
-import { processDeliveries, type Delivery } from "../_shared/delivery-runner.ts";
+import {
+  processDeliveries,
+  PUSH_TIMEOUT_MS,
+  type Delivery,
+} from "../_shared/delivery-runner.ts";
 
 function requiredEnv(name: string): string {
   const value = Deno.env.get(name);
@@ -70,7 +74,7 @@ Deno.serve(async (request) => {
           url: "./",
           tag: "drink-water-reminder",
         }),
-        { TTL: 300, urgency: "normal", timeout: 15_000 },
+        { TTL: 300, urgency: "normal", timeout: PUSH_TIMEOUT_MS },
       ),
       finish: async (id, result) => {
         const { error: finishError } = await admin.rpc("finish_notification_delivery", {

@@ -65,6 +65,7 @@ beforeAll(async () => {
   `);
   await db.exec(sql("20260906113552_stop_reminder_retries.sql"));
   await db.exec(sql("20261221150411_reset_all_auth_on_owner_recovery.sql"));
+  await db.exec(sql("20261224175135_limit_push_subscriptions_per_member.sql"));
   migratedStatuses = (await db.query<{ status: string; error_message: string }>("select status, error_message from public.notification_deliveries")).rows;
   await db.exec("truncate auth.users cascade");
 }, 30_000);
@@ -205,6 +206,52 @@ describe("reminder SQL migrations", () => {
     await db.query("select set_config('request.jwt.claim.sub', $1, true)", [otherId]);
     expect((await db.query("select * from public.reminder_preferences")).rows).toEqual([]);
     expect((await db.query("select user_id from public.members")).rows).toEqual([{ user_id: otherId }]);
+  });
+
+  it("每位成員最多 3 個有效訂閱，新的會停用最久沒更新的，且不影響別人", async () => {
+    const register = (user: string, name: string) => db.query(
+      "select public.register_push_subscription($1, $2, 'key', 'auth', null, 'en')", [user, `https://push.example.test/${name}`],
+    );
+    const active = async (user: string) => (await db.query<{ endpoint: string }>(
+      "select endpoint from public.push_subscriptions where user_id = $1 and disabled_at is null order by endpoint", [user],
+    )).rows.map(row => row.endpoint.split("/").pop());
+    // now() is fixed inside the test transaction, so age the earlier rows by hand.
+    const age = () => db.exec("update public.push_subscriptions set updated_at = updated_at - interval '1 minute'");
+
+    await register(otherId, "other");
+    for (const name of ["b", "c"]) { await age(); await register(userId, name); }
+    expect(await active(userId)).toEqual(["b", "c", "device"]);
+
+    // Refreshing an existing subscription keeps it; it does not use a new slot.
+    await age();
+    await register(userId, "device");
+    expect(await active(userId)).toEqual(["b", "c", "device"]);
+
+    await age();
+    await register(userId, "d");
+    expect(await active(userId)).toEqual(["c", "d", "device"]);
+    expect(await active(otherId)).toEqual(["other"]);
+  });
+
+  it("一位成員狂登記，也擠不掉別人的提醒", async () => {
+    await db.query("update public.reminder_preferences set next_reminder_at = now()");
+    await db.query(`insert into public.reminder_preferences(user_id, enabled, start_time, end_time, interval_minutes, time_zone, next_reminder_at)
+      values ($1, true, '00:00', '23:30', 30, 'UTC', now())`, [otherId]);
+    for (let index = 0; index < 150; index += 1) {
+      await db.query("select public.register_push_subscription($1, $2, 'key', 'auth', null, 'en')", [userId, `https://push.example.test/flood-${index}`]);
+    }
+    await db.query("select public.register_push_subscription($1, 'https://push.example.test/other', 'key', 'auth', null, 'en')", [otherId]);
+    const claimed = (await db.query<{ endpoint: string }>("select endpoint from public.claim_due_deliveries(now(), 100)")).rows;
+    expect(claimed).toHaveLength(4);
+    expect(claimed.map(row => row.endpoint)).toContain("https://push.example.test/other");
+  });
+
+  it("登記訂閱只讓後端呼叫，非成員不能登記", async () => {
+    expect((await db.query("select has_function_privilege('authenticated', 'public.register_push_subscription(uuid, text, text, text, bigint, text)', 'EXECUTE') as allowed")).rows)
+      .toEqual([{ allowed: false }]);
+    await db.exec("update public.members set revoked_at = now()");
+    await expect(db.query("select public.register_push_subscription($1, 'https://push.example.test/x', 'key', 'auth', null, 'en')", [userId]))
+      .rejects.toThrow("active_member_required");
   });
 
   it("recover_owner_invite 清除所有授權、舊邀請碼與未送出通知，並產生可兌換的新 owner 邀請碼", async () => {

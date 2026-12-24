@@ -111,7 +111,9 @@ Cron 每小時的第 0 與第 30 分鐘呼叫 `send-reminders`。開始與結束
 
 送出前呼叫 `begin_notification_delivery` 再次核對資格與兩分鐘期限，並原子設定 `send_started_at`；同一工作只能成功開始一次。關閉提醒或解除裝置時，同一資料庫 transaction 會取消尚未開始發送的工作。已開始向 Push Service 發送的那則無法收回。
 
-Web Push 設定 15 秒 socket timeout。發送結果與保存結果分開處理：推播成功但結果保存失敗，只記錄錯誤，不改記成推播失敗，也不重新發送。批次結果包含 `claimed`、`sent`、`failed`、`skipped` 與 `finishErrors`，`sent` 表示 Push Service 接受請求，不代表手機已顯示。
+Push endpoint 只接受瀏覽器真正使用的推播服務（FCM、Mozilla、Apple、Windows），登記與發送前都會檢查，避免成員讓伺服器連到任意網址；名單在 `supabase/functions/_shared/validation.ts`。每位成員最多保留 3 個有效 subscription，登記新的會停用最久沒更新的。
+
+每批最多同時處理 10 則，每則推播最多等 10 秒，慢的 endpoint 不會讓後面的人超過兩分鐘期限。發送結果與保存結果分開處理：推播成功但結果保存失敗，只記錄錯誤，不改記成推播失敗，也不重新發送。批次結果包含 `claimed`、`sent`、`failed`、`skipped` 與 `finishErrors`，`sent` 表示 Push Service 接受請求，不代表手機已顯示。
 
 ## 測試與更新順序
 

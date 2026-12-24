@@ -105,7 +105,7 @@ describe("cloud reminder helpers", () => {
 
   it("拒絕過大的推播金鑰與無效的到期時間", () => {
     const valid = {
-      endpoint: "https://push.example/subscription",
+      endpoint: "https://fcm.googleapis.com/fcm/send/subscription",
       expirationTime: null,
       keys: { p256dh: "p256dh", auth: "auth" },
     };
@@ -132,11 +132,43 @@ describe("cloud reminder helpers", () => {
   });
 
   it("測試通知只接受長度正常的 HTTPS 推播網址", () => {
-    expect(isPushEndpoint("https://push.example/current")).toBe(true);
-    expect(isPushEndpoint("http://push.example/current")).toBe(false);
-    expect(isPushEndpoint(`https://push.example/${"x".repeat(2049)}`)).toBe(
-      false,
-    );
+    expect(isPushEndpoint("https://fcm.googleapis.com/current")).toBe(true);
+    expect(isPushEndpoint("http://fcm.googleapis.com/current")).toBe(false);
+    expect(
+      isPushEndpoint(`https://fcm.googleapis.com/${"x".repeat(2049)}`),
+    ).toBe(false);
+  });
+
+  it.each([
+    "https://fcm.googleapis.com/fcm/send/abc:APA91b-x_y",
+    "https://updates.push.services.mozilla.com/wpush/v2/gAAAAA",
+    "https://web.push.apple.com/QGx3-abc_123",
+    "https://wns2-pn1p.notify.windows.com/w/?token=BQYAAAB%2bx%3d",
+  ])("接受瀏覽器真正使用的推播服務：%s", (endpoint) => {
+    expect(isPushEndpoint(endpoint)).toBe(true);
+  });
+
+  it.each([
+    "https://attacker.example/x",
+    "https://127.0.0.1/x",
+    "https://169.254.169.254/latest",
+    "https://localhost:8443/admin",
+    "https://fcm.googleapis.com:8443/x",
+    "https://user:pw@fcm.googleapis.com/x",
+    "https://fcm.googleapis.com@attacker.example/x",
+    "https://fcm.googleapis.com.attacker.example/x",
+    "https://attacker.example/fcm.googleapis.com/x",
+    "https://attacker.example\\@fcm.googleapis.com/x",
+    "https://attacker.example%2f.push.apple.com/x",
+    "https://attacker.example*.push.apple.com/x",
+    "https://attacker.example#.push.apple.com/x",
+    "https://evilpush.apple.com/x",
+    "https://push.apple.com.attacker.example/x",
+    "https://fcm.googleapis.com/x\r\nHost: attacker.example",
+    " https://fcm.googleapis.com/x",
+    "https://fcm.googleapis.com",
+  ])("拒絕不是推播服務或刻意混淆的網址：%s", (endpoint) => {
+    expect(isPushEndpoint(endpoint)).toBe(false);
   });
 
   it("提醒開始與結束時間只接受整點或半點", () => {

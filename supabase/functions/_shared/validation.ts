@@ -8,11 +8,30 @@ export type ReminderSettingsInput = {
 
 const TIME_PATTERN = /^(?:[01]\d|2[0-3]):(?:00|30)$/;
 
+// The server sends requests to these endpoints, so only the push services that
+// browsers really use are allowed. Anything else would let a member point the
+// server at an address of their choice.
+const PUSH_SERVICE_HOSTS = new Set([
+  "fcm.googleapis.com", // Chrome and other Chromium browsers
+  "updates.push.services.mozilla.com", // Firefox
+]);
+const PUSH_SERVICE_HOST_SUFFIXES = [
+  ".push.apple.com", // Safari and iOS
+  ".notify.windows.com", // Edge
+];
+
+// Match the raw text instead of using a URL parser: web-push uses a different
+// parser, and the two can disagree about the host of an unusual URL. This form
+// also rules out user info and custom ports.
+const PUSH_ENDPOINT_PATTERN = /^https:\/\/([a-z0-9.-]+)\/[\x21-\x7e]+$/;
+
 export function isPushEndpoint(value: unknown): value is string {
+  if (typeof value !== "string" || value.length > 2048) return false;
+  const host = PUSH_ENDPOINT_PATTERN.exec(value)?.[1];
   return (
-    typeof value === "string" &&
-    value.startsWith("https://") &&
-    value.length <= 2048
+    host !== undefined &&
+    (PUSH_SERVICE_HOSTS.has(host) ||
+      PUSH_SERVICE_HOST_SUFFIXES.some((suffix) => host.endsWith(suffix)))
   );
 }
 
