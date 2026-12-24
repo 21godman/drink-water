@@ -74,6 +74,31 @@ jobs:
         with:
           persist-credentials: false
 
+      # 新的函式可能會呼叫新的資料庫函式，所以資料庫必須先更新。這一步只讀取，不會修改資料庫。
+      - name: Check that all migrations are applied
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ steps.config.outputs.project_ref }}
+        run: |
+          if ! printf 'Authorization: Bearer %s' "$SUPABASE_ACCESS_TOKEN" |
+            curl --fail --silent --show-error --max-time 30 --header @- \
+              --output applied.json \
+              "https://api.supabase.com/v1/projects/$PROJECT_REF/database/migrations"; then
+            echo "::error::Unable to read the applied migrations from Supabase"
+            exit 1
+          fi
+          jq --raw-output '.[].version' applied.json > applied.txt
+
+          missing=0
+          for file in supabase/migrations/*.sql; do
+            name="$(basename "$file")"
+            if ! grep --quiet --line-regexp --fixed-strings "${name%%_*}" applied.txt; then
+              echo "::error::Migration not applied: $name. Run npm run supabase:push, then rerun this workflow."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
       # 不用快取，避免沿用測試工作寫入的內容。
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
