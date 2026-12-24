@@ -383,6 +383,29 @@ describe("useCloudReminders subscription reconciliation", () => {
     expect(client.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
   });
 
+  it("讀取裝置清單並移除指定裝置，伺服器拒絕時回報錯誤", async () => {
+    const client = supabaseClient(null);
+    supabaseMocks.getSupabaseClient.mockReturnValue(client);
+    const { result } = renderHook(() =>
+      useCloudReminders({ isInstalled: true, isOnline: true, language: "zh-TW" }),
+    );
+    await waitFor(() => expect(result.current.membershipRole).toBe("member"));
+
+    client.functions.invoke.mockResolvedValueOnce({ data: { members: [] }, error: null });
+    expect(await result.current.listMembers()).toEqual([]);
+    expect(client.functions.invoke).toHaveBeenLastCalledWith("members", { method: "GET" });
+
+    client.functions.invoke.mockResolvedValueOnce({ data: { removed: true }, error: null });
+    await result.current.removeMember("member-id");
+    expect(client.functions.invoke).toHaveBeenLastCalledWith("members", {
+      method: "DELETE", body: { memberId: "member-id" },
+    });
+
+    client.functions.invoke.mockResolvedValue({ data: null, error: new Error("403") });
+    await expect(result.current.listMembers()).rejects.toThrow("無法讀取裝置清單。");
+    await expect(result.current.removeMember("member-id")).rejects.toThrow("無法移除這台裝置。");
+  });
+
   describe("清除雲端身分", () => {
     async function setup() {
       const subscription = {

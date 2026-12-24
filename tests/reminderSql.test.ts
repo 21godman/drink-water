@@ -74,6 +74,7 @@ beforeAll(async () => {
   await db.exec(sql("20261224175845_delete_member_cloud_data.sql"));
   await db.exec(sql("20261224180450_prevent_push_subscription_takeover.sql"));
   await db.exec(sql("20261224180604_restrict_client_table_privileges.sql"));
+  await db.exec(sql("20261224181434_owner_manage_members.sql"));
   migratedStatuses = (await db.query<{ status: string; error_message: string }>("select status, error_message from public.notification_deliveries")).rows;
   await db.exec("truncate auth.users cascade");
 }, 30_000);
@@ -200,6 +201,41 @@ describe("reminder SQL migrations", () => {
     await db.query("select public.delete_member_cloud_data($1)", [userId]);
     expect((await db.query("select * from private.bootstrap_owner_invite()")).rows).toHaveLength(1);
     expect((await db.query("select user_id from public.members where revoked_at is null")).rows).toEqual([{ user_id: otherId }]);
+  });
+
+  it("只有 owner 能看裝置清單和移除一台，其他裝置與 owner 不受影響", async () => {
+    const list = (user: string) => db.query<Record<string, unknown>>("select * from public.list_member_devices($1)", [user]);
+    const remove = (user: string, target: string) => db.query("select public.remove_member_device($1, $2)", [user, target]);
+    const rejects = async (action: Promise<unknown>, message: string) => {
+      await expect(action).rejects.toThrow(message);
+      await db.exec("rollback to savepoint attempt");
+    };
+    await db.exec("savepoint attempt");
+    await rejects(list(otherId), "owner_required");
+    await rejects(remove(otherId, userId), "owner_required");
+
+    await db.query("update public.members set role = 'owner' where user_id = $1", [otherId]);
+    await db.exec("savepoint attempt");
+    const rows = (await list(otherId)).rows;
+    expect(rows).toHaveLength(2);
+    expect(rows.find((row) => row.member_id === userId)).toMatchObject({ role: "member", reminders_enabled: true, push_host: "push.example.test" });
+    expect(rows.find((row) => row.member_id === otherId)).toMatchObject({ role: "owner", reminders_enabled: false, push_host: null });
+    expect(Object.keys(rows[0]).sort()).toEqual(["joined_at", "member_id", "push_host", "reminders_enabled", "role"]);
+    await rejects(remove(otherId, otherId), "member_not_found");
+
+    await remove(otherId, userId);
+    expect((await db.query("select user_id, role from public.members")).rows).toEqual([{ user_id: otherId, role: "owner" }]);
+    expect((await db.query("select id from public.push_subscriptions")).rows).toEqual([]);
+    expect(await claim()).toEqual([]);
+    await db.exec("savepoint attempt");
+    await rejects(remove(otherId, userId), "member_not_found");
+    // The removed device keeps its session but can no longer register.
+    await rejects(db.query("select public.register_push_subscription($1, 'https://push.example.test/device', 'key', 'auth', null, 'en')", [userId]), "active_member_required");
+
+    for (const role of ["anon", "authenticated"]) {
+      expect((await db.query(`select has_function_privilege($1, 'public.list_member_devices(uuid)', 'EXECUTE') as list,
+        has_function_privilege($1, 'public.remove_member_device(uuid, uuid)', 'EXECUTE') as remove`, [role])).rows).toEqual([{ list: false, remove: false }]);
+    }
   });
 
   it("每天清掉超過 30 天的發送紀錄，只有後端能刪除", async () => {

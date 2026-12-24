@@ -23,7 +23,7 @@ export function withCors(
       );
       response.headers.set(
         "Access-Control-Allow-Methods",
-        "POST, DELETE, OPTIONS",
+        "GET, POST, DELETE, OPTIONS",
       );
     }
     return response;

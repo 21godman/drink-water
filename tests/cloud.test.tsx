@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { defaultReminderSettings } from "../src/appState";
 import CloudReminderCard, { OwnerInviteCard } from "../src/CloudReminderCard";
 import type { CloudReminders } from "../src/cloudTypes";
+import MemberDevicesCard from "../src/MemberDevicesCard";
 import {
   clearPendingCloudCleanup,
   hasPendingCloudCleanup,
@@ -23,6 +24,7 @@ import {
   isPushEndpoint,
   isPushSubscriptionInput,
   isReminderSettingsInput,
+  isUuid,
 } from "../supabase/functions/_shared/validation";
 
 function cloud(overrides: Partial<CloudReminders> = {}): CloudReminders {
@@ -41,6 +43,8 @@ function cloud(overrides: Partial<CloudReminders> = {}): CloudReminders {
     redeemInvite: vi.fn(),
     createInvite: vi.fn(),
     clearGeneratedInvite: vi.fn(),
+    listMembers: vi.fn(),
+    removeMember: vi.fn(),
     enableReminders: vi.fn(),
     disableReminders: vi.fn(),
     saveReminderSettings: vi.fn(),
@@ -356,6 +360,47 @@ describe("CloudReminderCard", () => {
       <OwnerInviteCard cloud={cloud({ membershipRole: "member" })} />,
     );
     expect(screen.queryByRole("button", { name: "產生邀請碼" })).toBeNull();
+  });
+
+  it("owner 要再確認一次才會移除裝置，而且不能移除自己", async () => {
+    const listMembers = vi.fn().mockResolvedValue([
+      { id: "owner-id", role: "owner", joinedAt: "2026-07-27T00:00:00Z", remindersEnabled: true, pushHost: "web.push.apple.com" },
+      { id: "member-id", role: "member", joinedAt: "2026-08-01T00:00:00Z", remindersEnabled: true, pushHost: "web.push.apple.com" },
+    ]);
+    const removeMember = vi.fn().mockRejectedValueOnce(new Error("暫時無法管理裝置。")).mockResolvedValue(undefined);
+    const { rerender } = render(
+      <MemberDevicesCard cloud={cloud({ membershipRole: "owner", listMembers, removeMember })} />,
+    );
+    expect(listMembers).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "查看裝置" }));
+    await screen.findByText("Apple");
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: /^移除/ })).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "移除 Apple" }));
+    expect(removeMember).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    expect(screen.queryByRole("button", { name: "確定移除" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "移除 Apple" }));
+    fireEvent.click(screen.getByRole("button", { name: "確定移除" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("暫時無法管理裝置。");
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "移除 Apple" }));
+    fireEvent.click(screen.getByRole("button", { name: "確定移除" }));
+    await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(1));
+    expect(removeMember).toHaveBeenLastCalledWith("member-id");
+
+    rerender(<MemberDevicesCard cloud={cloud({ membershipRole: "member" })} />);
+    expect(screen.queryByRole("heading", { name: "已加入的裝置" })).toBeNull();
+  });
+
+  it("裝置編號只接受 UUID", () => {
+    expect(isUuid("00000000-0000-0000-0000-000000000001")).toBe(true);
+    for (const value of ["", "x", "00000000-0000-0000-0000-000000000001'", null, 1]) {
+      expect(isUuid(value)).toBe(false);
+    }
   });
 
   it("顯示下次通知時間，並可立刻傳送測試通知", () => {

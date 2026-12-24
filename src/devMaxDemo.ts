@@ -28,6 +28,8 @@ export function createDemoCloudReminders(): CloudReminders {
     redeemInvite: noop,
     createInvite: async () => ({ code: "DEMO", expiresAt: "" }),
     clearGeneratedInvite: () => undefined,
+    listMembers: async () => [],
+    removeMember: noop,
     enableReminders: noop,
     disableReminders: noop,
     saveReminderSettings: noop,

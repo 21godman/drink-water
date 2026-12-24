@@ -35,6 +35,13 @@ export function isPushEndpoint(value: unknown): value is string {
   );
 }
 
+export function isUuid(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)
+  );
+}
+
 export function isReminderSettingsInput(
   value: unknown,
 ): value is ReminderSettingsInput {

@@ -8,6 +8,7 @@ import {
 import CloudReminderCard, { OwnerInviteCard } from "../CloudReminderCard";
 import type { CloudReminders } from "../cloudTypes";
 import BottomSheet from "../components/BottomSheet";
+import MemberDevicesCard from "../MemberDevicesCard";
 import {
   ContainersIcon,
   CuteVesselIcon,
@@ -509,6 +510,7 @@ export default function SettingsView({
       </section>
 
       <OwnerInviteCard cloud={cloud} />
+      <MemberDevicesCard cloud={cloud} />
 
       <section
         className="settings-card data-card"

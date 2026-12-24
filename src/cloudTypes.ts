@@ -7,6 +7,14 @@ export type GeneratedInvite = {
   expiresAt: string;
 };
 
+export type MemberDevice = {
+  id: string;
+  role: MembershipRole;
+  joinedAt: string;
+  remindersEnabled: boolean;
+  pushHost: string | null;
+};
+
 export type CloudReminderState = {
   configured: boolean;
   loading: boolean;
@@ -25,6 +33,8 @@ export type CloudReminderActions = {
   redeemInvite: (code: string, captchaToken: string) => Promise<void>;
   createInvite: () => Promise<GeneratedInvite>;
   clearGeneratedInvite: () => void;
+  listMembers: () => Promise<MemberDevice[]>;
+  removeMember: (id: string) => Promise<void>;
   enableReminders: (settings: ReminderSettings) => Promise<void>;
   disableReminders: (settings: ReminderSettings) => Promise<void>;
   saveReminderSettings: (settings: ReminderSettings) => Promise<void>;

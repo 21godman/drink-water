@@ -279,6 +279,38 @@
   margin: 0;
 }
 
+.member-device-list {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.member-device-list li {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+}
+
+.member-device-list strong {
+  font-size: var(--text-sm);
+}
+
+.member-device-list p {
+  margin: 2px 0 0;
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+}
+
+.member-devices-card > .form-error,
+.member-devices-card > .success-message {
+  margin: 10px 0 0;
+}
+
 .invite-code-dialog {
   position: fixed;
   z-index: 50;

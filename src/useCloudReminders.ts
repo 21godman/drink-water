@@ -4,6 +4,7 @@ import { translate, type TranslationKey } from "./i18n";
 import type {
   CloudReminders,
   GeneratedInvite,
+  MemberDevice,
   MembershipRole,
 } from "./cloudTypes";
 import {
@@ -284,6 +285,47 @@ export function useCloudReminders({
       setBusy(false);
     }
   }, [isOnline, language, t]);
+
+  const invokeMembers = useCallback(
+    async (
+      options: { method: "GET" } | {
+        method: "DELETE";
+        body: { memberId: string };
+      },
+      failed: TranslationKey,
+    ) => {
+      const supabase = getSupabaseClient();
+      if (!supabase) throw new Error(t("cloud.notConfigured"));
+      if (!isOnline) throw new Error(t("devices.online"));
+      const { data, error: membersError } =
+        await supabase.functions.invoke("members", options);
+      if (membersError) {
+        throw new Error(
+          await functionErrorMessage(membersError, t(failed), language),
+        );
+      }
+      return data;
+    },
+    [isOnline, language, t],
+  );
+
+  const listMembers = useCallback(async (): Promise<MemberDevice[]> => {
+    const data = await invokeMembers({ method: "GET" }, "devices.loadFailed");
+    if (!Array.isArray(data?.members)) {
+      throw new Error(t("devices.loadFailed"));
+    }
+    return data.members;
+  }, [invokeMembers, t]);
+
+  const removeMember = useCallback(
+    async (memberId: string) => {
+      await invokeMembers(
+        { method: "DELETE", body: { memberId } },
+        "devices.removeFailed",
+      );
+    },
+    [invokeMembers],
+  );
 
   const syncSettings = useCallback(
     async (settings: ReminderSettings) => {
@@ -634,6 +676,8 @@ export function useCloudReminders({
     redeemInvite,
     createInvite,
     clearGeneratedInvite: () => setGeneratedInvite(null),
+    listMembers,
+    removeMember,
     enableReminders,
     disableReminders,
     saveReminderSettings,

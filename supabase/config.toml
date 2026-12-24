@@ -36,6 +36,10 @@ import_map = "./functions/deno.json"
 verify_jwt = true
 import_map = "./functions/deno.json"
 
+[functions.members]
+verify_jwt = true
+import_map = "./functions/deno.json"
+
 [functions.register-push]
 verify_jwt = true
 import_map = "./functions/deno.json"

@@ -103,7 +103,7 @@ IndexedDB version 3 沿用原本的 object store。載入舊快照時，如果�
 
 Supabase 只處理 App 關閉後仍需運作的能力：匿名裝置身分、一次性邀請碼、提醒設定、Push Subscription 與排程 delivery。它不會取代 IndexedDB，也不保存完整喝水明細。
 
-第一位 owner 由 SQL Editor 呼叫 `private.bootstrap_owner_invite()` 取得一次性代碼。一般使用者完成 Turnstile 後建立匿名 Auth user，再透過 `redeem-invite` 原子兌換。只有 active owner 可呼叫 `create-invite`；owner 裝置遺失或需全部重置時由 SQL Editor 執行 `private.recover_owner_invite()`，會停用所有提醒與推播訂閱、取消尚未開始發送的工作、撤銷所有成員（owner 與一般 member）、刪除所有舊邀請碼，並產生一組新的 24 小時 owner 邀請碼。
+第一位 owner 由 SQL Editor 呼叫 `private.bootstrap_owner_invite()` 取得一次性代碼。一般使用者完成 Turnstile 後建立匿名 Auth user，再透過 `redeem-invite` 原子兌換。只有 active owner 可呼叫 `create-invite`，也只有 active owner 可透過 `members` 查看已加入的裝置並移除其中一台（刪除該成員的雲端提醒資料與成員資格，不影響其他人）；清單只回傳推播服務的主機名稱，不含完整 endpoint 或金鑰；owner 裝置遺失或需全部重置時由 SQL Editor 執行 `private.recover_owner_invite()`，會停用所有提醒與推播訂閱、取消尚未開始發送的工作、撤銷所有成員（owner 與一般 member）、刪除所有舊邀請碼，並產生一組新的 24 小時 owner 邀請碼。
 
 Cron 每小時的第 0 與第 30 分鐘呼叫 `send-reminders`。開始與結束時間只能選整點或半點。資料庫先將到期時槽推進到下一個未來時間，再以 `(subscription_id, scheduled_for)` 去重 delivery；每個時段最多嘗試送出一次，失敗或逾時就等下一個正常時段。Push endpoint 回傳 404／410 時永久停用該 subscription。發送紀錄只保留 30 天，由每日排程 `drink-water-prune-deliveries` 清除。
 
