@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultAquariumState } from "../src/aquarium";
 import { defaultReminderSettings } from "../src/appState";
 import * as storage from "../src/indexedDb";
-import { usePersistentAppState } from "../src/usePersistentAppState";
+import { LANGUAGE_CACHE_KEY, usePersistentAppState } from "../src/usePersistentAppState";
 import type { AppState, DrinkRecord } from "../src/types";
 
 const fixture: AppState = {
@@ -38,7 +38,7 @@ beforeEach(async () => {
   vi.stubGlobal("BroadcastChannel", TestChannel);
   await storage.saveAppState(fixture);
 });
-afterEach(() => { cleanup(); TestChannel.peers.clear(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); localStorage.clear(); TestChannel.peers.clear(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 async function twoTabs() {
   const a = renderHook(usePersistentAppState);
@@ -212,5 +212,48 @@ describe("multiple-tab persistence", () => {
       old.onsuccess = () => { old.result.close(); resolve(undefined); };
       old.onerror = () => reject(old.error);
     })).rejects.toMatchObject({ name: "VersionError" });
+  });
+
+  it("StorageError 依目前語系翻譯，切換語系時即時更新", async () => {
+    await storage.saveAppState({ ...fixture, language: "en" });
+    const { result } = renderHook(usePersistentAppState);
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    expect(localStorage.getItem(LANGUAGE_CACHE_KEY)).toBe("en");
+
+    vi.spyOn(storage, "commitAppActions").mockRejectedValueOnce(new storage.StorageError("save_failed"));
+    act(() => result.current.dispatch({ type: "addRecord", record: record("A") }));
+    await waitFor(() => expect(result.current.storageError).toBe("Could not save local data."));
+
+    act(() => result.current.dispatch({ type: "setLanguage", language: "th" }));
+    await waitFor(() => expect(result.current.storageError).toBe("ไม่สามารถบันทึกข้อมูลในอุปกรณ์ได้"));
+    expect(localStorage.getItem(LANGUAGE_CACHE_KEY)).toBe("th");
+
+    act(() => result.current.dispatch({ type: "setLanguage", language: "zh-TW" }));
+    await waitFor(() => expect(result.current.storageError).toBe("無法保存本機資料"));
+    expect(localStorage.getItem(LANGUAGE_CACHE_KEY)).toBe("zh-TW");
+  });
+
+  it("clearLocalData 失敗時依目前語系拋出錯誤，成功時清除語系快取", async () => {
+    await storage.saveAppState({ ...fixture, language: "en" });
+    const { result } = renderHook(usePersistentAppState);
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    expect(localStorage.getItem(LANGUAGE_CACHE_KEY)).toBe("en");
+
+    vi.spyOn(storage, "clearAppSnapshot").mockRejectedValueOnce(new storage.StorageError("clear_failed"));
+    let caught: unknown;
+    await act(async () => {
+      try {
+        await result.current.clearLocalData();
+      } catch (error) {
+        caught = error;
+      }
+    });
+    expect(caught).toBeInstanceOf(Error);
+    expect((caught as Error).message).toBe("Could not clear local data.");
+    expect(result.current.storageError).toBe("Could not clear local data.");
+    expect(localStorage.getItem(LANGUAGE_CACHE_KEY)).toBe("en");
+
+    await act(() => result.current.clearLocalData());
+    expect(localStorage.getItem(LANGUAGE_CACHE_KEY)).toBeNull();
   });
 });

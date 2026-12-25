@@ -13,6 +13,39 @@ function appUrl(value) {
   return scope;
 }
 
+const FALLBACK_MESSAGES = {
+  "zh-TW": {
+    title: "喵～本鯊魚貓探頭了 🦈",
+    body: "你再不喝水，我就要游出來敲你螢幕囉喵",
+  },
+  en: {
+    title: "Meow~ Shark-Cat is peeking 🦈",
+    body: "Drink up before I swim out and tap your screen, meow",
+  },
+  th: {
+    title: "เมี้ยว~ แมวฉลามแอบมองอยู่นะ 🦈",
+    body: "รีบดื่มน้ำเลย ไม่งั้นเหมียวจะว่ายออกมาเคาะจอแล้วนะ",
+  },
+};
+
+function resolveFallbackLanguage() {
+  const nav = self.navigator;
+  const candidates = Array.isArray(nav?.languages) && nav.languages.length > 0
+    ? nav.languages
+    : typeof nav?.language === "string" && nav.language
+      ? [nav.language]
+      : [];
+  if (candidates.length === 0) return "zh-TW";
+  for (const candidate of candidates) {
+    if (typeof candidate !== "string") continue;
+    const normalized = candidate.toLowerCase();
+    if (normalized.startsWith("th")) return "th";
+    if (normalized.startsWith("zh")) return "zh-TW";
+    if (normalized.startsWith("en")) return "en";
+  }
+  return "en";
+}
+
 self.addEventListener("push", (event) => {
   let payload = {};
   try {
@@ -21,12 +54,9 @@ self.addEventListener("push", (event) => {
     payload = {};
   }
 
-  const title =
-    typeof payload.title === "string" ? payload.title : "喵～本鯊魚貓探頭了 🦈";
-  const body =
-    typeof payload.body === "string"
-      ? payload.body
-      : "你再不喝水，我就要游出來敲你螢幕囉喵";
+  const fallback = FALLBACK_MESSAGES[resolveFallbackLanguage()];
+  const title = typeof payload.title === "string" ? payload.title : fallback.title;
+  const body = typeof payload.body === "string" ? payload.body : fallback.body;
   const targetUrl = appUrl(payload.url ?? "./");
 
   event.waitUntil(

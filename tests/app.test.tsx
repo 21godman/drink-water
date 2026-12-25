@@ -139,6 +139,38 @@ describe("App onboarding and hydration", () => {
     fireEvent.click(screen.getByRole("button", { name: "重新讀取" }));
     await waitForOnboarding();
   });
+
+  it.each([
+    {
+      language: "en",
+      title: "Local data is unavailable",
+      body: "Local data format is invalid.",
+      retry: "Try again",
+    },
+    {
+      language: "th",
+      title: "อ่านข้อมูลในอุปกรณ์ไม่ได้ชั่วคราว",
+      body: "รูปแบบข้อมูลในอุปกรณ์ไม่ถูกต้อง",
+      retry: "ลองอีกครั้ง",
+    },
+  ])("啟動資料損壞時依快取語系 $language 顯示錯誤畫面", async ({ language, title, body, retry }) => {
+    localStorage.setItem("drink-water:language", language);
+    const database = await openDatabase();
+    const transaction = database.transaction("app-state", "readwrite");
+    transaction.objectStore("app-state").put({
+      key: "current",
+      value: { isOnboarded: "invalid" },
+    });
+    await new Promise<void>((resolve) => {
+      transaction.oncomplete = () => resolve();
+    });
+    database.close();
+
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: title })).toBeTruthy();
+    expect(screen.getByText(body)).toBeTruthy();
+    expect(screen.getByRole("button", { name: retry })).toBeTruthy();
+  });
 });
 
 describe("App drinking flow", () => {

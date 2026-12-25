@@ -210,7 +210,7 @@ describe("useCloudReminders subscription reconciliation", () => {
     );
 
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current.error).toBe("暫時無法讀取雲端提醒狀態。");
+    expect(result.current.error).toBe("暫時無法讀取雲端提醒狀態");
     expect(result.current.serverSettings).toBeNull();
   });
 
@@ -253,7 +253,7 @@ describe("useCloudReminders subscription reconciliation", () => {
         endTime: "23:00",
         intervalMinutes: 60,
       });
-    })).rejects.toThrow("無法同步提醒設定。");
+    })).rejects.toThrow("無法同步提醒設定");
 
     expect(result.current.serverSettings?.enabled).toBe(true);
     expect(result.current.nextReminderAt).toBe(
@@ -307,6 +307,119 @@ describe("useCloudReminders subscription reconciliation", () => {
         language: "zh-TW",
       },
     });
+  });
+
+  it.each([
+    {
+      language: "zh-TW" as const,
+      code: "rate_limited",
+      expected: "嘗試次數過多，請 15 分鐘後再試",
+    },
+    {
+      language: "en" as const,
+      code: "rate_limited",
+      expected: "Too many attempts. Please try again in 15 minutes.",
+    },
+    {
+      language: "th" as const,
+      code: "rate_limited",
+      expected: "ลองหลายครั้งเกินไป โปรดลองอีกครั้งใน 15 นาที",
+    },
+    {
+      language: "zh-TW" as const,
+      code: "invalid_code",
+      expected: "邀請碼無效、已使用或已過期",
+    },
+    {
+      language: "en" as const,
+      code: "invalid_code",
+      expected: "Invite code is invalid, already used, or expired.",
+    },
+    {
+      language: "th" as const,
+      code: "invalid_code",
+      expected: "รหัสเชิญไม่ถูกต้อง ถูกใช้ไปแล้ว หรือหมดอายุ",
+    },
+    {
+      language: "en" as const,
+      code: "server_error",
+      expected: "Could not redeem the invite code.",
+    },
+    {
+      language: "zh-TW" as const,
+      code: "unknown_code",
+      expected: "無法兌換邀請碼",
+    },
+  ])("兌換邀請碼遇到 $code 時依 $language 回傳對應錯誤訊息", async ({ language, code, expected }) => {
+    const client = supabaseClient(null);
+    supabaseMocks.getSupabaseClient.mockReturnValue(client);
+    const { result } = renderHook(() =>
+      useCloudReminders({ isInstalled: true, isOnline: true, language }),
+    );
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    client.functions.invoke.mockResolvedValueOnce({
+      data: null,
+      error: {
+        context: new Response(
+          JSON.stringify({ error: { code, message: "後端原始中文訊息" } }),
+          { status: 400, headers: { "Content-Type": "application/json" } },
+        ),
+      },
+    });
+
+    await expect(act(async () => {
+      await result.current.redeemInvite("AAAA-BBBB-CCCC-DDDD-EEEE", "turnstile-token");
+    })).rejects.toThrow(expected);
+  });
+
+  it.each([
+    {
+      language: "zh-TW" as const,
+      expected: "這台裝置的通知連線已失效，請重新開啟提醒",
+    },
+    {
+      language: "en" as const,
+      expected: "This device's notification connection expired. Turn reminders on again.",
+    },
+    {
+      language: "th" as const,
+      expected: "การเชื่อมต่อการแจ้งเตือนของอุปกรณ์นี้หมดอายุแล้ว โปรดเปิดการแจ้งเตือนใหม่",
+    },
+  ])("測試通知遇到 subscription_expired 時依 $language 顯示翻譯訊息", async ({ language, expected }) => {
+    const subscription = {
+      endpoint: "https://push.example/current-subscription",
+      options: {
+        applicationServerKey: new Uint8Array([1, 2, 3, 4]).buffer,
+      },
+    } as PushSubscription;
+    const client = supabaseClient(null);
+    installPushBrowser(subscription);
+    supabaseMocks.getSupabaseClient.mockReturnValue(client);
+
+    const { result } = renderHook(() =>
+      useCloudReminders({ isInstalled: true, isOnline: true, language }),
+    );
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    client.functions.invoke.mockResolvedValueOnce({
+      data: null,
+      error: {
+        context: new Response(
+          JSON.stringify({
+            error: {
+              code: "subscription_expired",
+              message: "這台裝置的通知連線已失效，請重新開啟提醒。",
+            },
+          }),
+          { status: 410, headers: { "Content-Type": "application/json" } },
+        ),
+      },
+    });
+
+    await expect(act(async () => {
+      await result.current.testReminder();
+    })).rejects.toThrow(expected);
   });
 
   it("PWA 語系改變後會更新推播語系", async () => {
@@ -402,8 +515,8 @@ describe("useCloudReminders subscription reconciliation", () => {
     });
 
     client.functions.invoke.mockResolvedValue({ data: null, error: new Error("403") });
-    await expect(result.current.listMembers()).rejects.toThrow("無法讀取裝置清單。");
-    await expect(result.current.removeMember("member-id")).rejects.toThrow("無法移除這台裝置。");
+    await expect(result.current.listMembers()).rejects.toThrow("無法讀取裝置清單");
+    await expect(result.current.removeMember("member-id")).rejects.toThrow("無法移除這台裝置");
   });
 
   describe("清除雲端身分", () => {

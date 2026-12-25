@@ -3,6 +3,7 @@ import {
   notificationMessage,
   notificationMessages,
 } from "../supabase/functions/_shared/notification-copy";
+import { zhTW } from "../src/i18n/zh-TW";
 
 describe("notification copy", () => {
   it.each(["zh-TW", "en", "th"] as const)(
@@ -29,5 +30,11 @@ describe("notification copy", () => {
     expect(notificationMessage("unknown", () => 0)).toEqual(
       notificationMessages["zh-TW"][0],
     );
+  });
+
+  it("zh-TW 介面文案不含句號", () => {
+    for (const [key, value] of Object.entries(zhTW)) {
+      expect(value, `${key} 不應包含句號`).not.toContain("。");
+    }
   });
 });

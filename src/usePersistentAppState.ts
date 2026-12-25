@@ -1,13 +1,16 @@
-import { useCallback, useEffect, useRef, useState, type Dispatch } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch } from "react";
 import { appReducer, initialState } from "./appState";
+import { translate, type TranslationKey } from "./i18n";
 import {
   clearAppSnapshot,
   commitAppActions,
   loadAppSnapshot,
+  StorageError,
   type AppSnapshot,
   type PersistentAction,
+  type StorageErrorCode,
 } from "./indexedDb";
-import type { AppAction, AppState } from "./types";
+import type { AppAction, AppLanguage, AppState } from "./types";
 
 export type PersistenceStatus = "loading" | "ready" | "load-error";
 export type PersistentAppState = {
@@ -21,17 +24,90 @@ export type PersistentAppState = {
 };
 
 type PendingAction = { id: number; action: PersistentAction };
-const CHANNEL_NAME = "drink-water:app-state";
+type StorageErrorDetail =
+  | { kind: "code"; code: StorageErrorCode }
+  | { kind: "message"; message: string };
 
-function errorMessage(error: unknown, fallback: string): string {
-  return error instanceof Error ? error.message : fallback;
+const CHANNEL_NAME = "drink-water:app-state";
+export const LANGUAGE_CACHE_KEY = "drink-water:language";
+
+const STORAGE_ERROR_KEYS: Record<StorageErrorCode, TranslationKey> = {
+  open_failed: "storage.openFailed",
+  upgrade_blocked: "storage.upgradeBlocked",
+  invalid_format: "storage.invalidFormat",
+  save_failed: "storage.saveFailed",
+  load_failed: "storage.loadFailed",
+  clear_failed: "storage.clearFailed",
+};
+
+function isAppLanguage(value: unknown): value is AppLanguage {
+  return value === "en" || value === "zh-TW" || value === "th";
+}
+
+function readCachedLanguage(): AppLanguage {
+  try {
+    const cached =
+      typeof window !== "undefined"
+        ? window.localStorage.getItem(LANGUAGE_CACHE_KEY)
+        : null;
+    return isAppLanguage(cached) ? cached : initialState.language;
+  } catch {
+    return initialState.language;
+  }
+}
+
+function writeCachedLanguage(language: AppLanguage): void {
+  try {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(LANGUAGE_CACHE_KEY, language);
+    }
+  } catch {
+    // Ignore storage errors (e.g. private browsing quota restrictions).
+  }
+}
+
+function clearCachedLanguage(): void {
+  try {
+    if (typeof window !== "undefined") {
+      window.localStorage.removeItem(LANGUAGE_CACHE_KEY);
+    }
+  } catch {
+    // Ignore storage errors (e.g. private browsing quota restrictions).
+  }
+}
+
+function toStorageError(
+  error: unknown,
+  fallbackCode: StorageErrorCode,
+): StorageErrorDetail {
+  if (error instanceof StorageError) {
+    return { kind: "code", code: error.code };
+  }
+  if (error instanceof Error && error.message) {
+    return { kind: "message", message: error.message };
+  }
+  return { kind: "code", code: fallbackCode };
+}
+
+function formatStorageError(
+  language: AppLanguage,
+  detail: StorageErrorDetail,
+): string {
+  return detail.kind === "code"
+    ? translate(language, STORAGE_ERROR_KEYS[detail.code])
+    : detail.message;
 }
 
 export function usePersistentAppState(): PersistentAppState {
-  const [state, setState] = useState(initialState);
+  const [state, setState] = useState<AppState>(() => ({
+    ...initialState,
+    language: readCachedLanguage(),
+  }));
   const [status, setStatus] = useState<PersistenceStatus>("loading");
-  const [storageError, setStorageError] = useState<string | null>(null);
+  const [storageErrorDetail, setStorageErrorDetail] = useState<StorageErrorDetail | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const languageRef = useRef<AppLanguage>(state.language);
+  languageRef.current = state.language;
   const confirmedRef = useRef<AppSnapshot | null>(null);
   const pendingRef = useRef<PendingAction[]>([]);
   const nextIdRef = useRef(0);
@@ -60,7 +136,11 @@ export function usePersistentAppState(): PersistentAppState {
     if (confirmed && confirmed.resetId !== snapshot.resetId) {
       pendingRef.current = [];
       stoppedRef.current = false;
-      if (mountedRef.current) setStorageError(null);
+      if (mountedRef.current) setStorageErrorDetail(null);
+      if (snapshot.state === null) clearCachedLanguage();
+    }
+    if (snapshot.state !== null) {
+      writeCachedLanguage(snapshot.state.language);
     }
     confirmedRef.current = snapshot;
     showState();
@@ -85,12 +165,12 @@ export function usePersistentAppState(): PersistentAppState {
           const savedIds = new Set(batch.map(({ id }) => id));
           pendingRef.current = pendingRef.current.filter(({ id }) => !savedIds.has(id));
           acceptSnapshot(snapshot);
-          if (mountedRef.current) setStorageError(null);
+          if (mountedRef.current) setStorageErrorDetail(null);
           publish(snapshot);
         } catch (error) {
           if (confirmedRef.current?.resetId !== resetId) continue;
           stoppedRef.current = true;
-          if (mountedRef.current) setStorageError(errorMessage(error, "無法保存本機資料"));
+          if (mountedRef.current) setStorageErrorDetail(toStorageError(error, "save_failed"));
         }
       }
     };
@@ -104,14 +184,14 @@ export function usePersistentAppState(): PersistentAppState {
     let cancelled = false;
     mountedRef.current = true;
     setStatus("loading");
-    setStorageError(null);
+    setStorageErrorDetail(null);
     loadAppSnapshot().then((snapshot) => {
       if (cancelled) return;
       acceptSnapshot(snapshot);
       setStatus("ready");
     }).catch((error: unknown) => {
       if (cancelled) return;
-      setStorageError(errorMessage(error, "無法讀取本機資料"));
+      setStorageErrorDetail(toStorageError(error, "load_failed"));
       setStatus("load-error");
     });
     return () => { cancelled = true; mountedRef.current = false; };
@@ -124,9 +204,9 @@ export function usePersistentAppState(): PersistentAppState {
       void loadAppSnapshot().then((snapshot) => {
         if (cancelled) return;
         acceptSnapshot(snapshot);
-        if (!pendingRef.current.length) setStorageError(null);
+        if (!pendingRef.current.length) setStorageErrorDetail(null);
       }).catch((error: unknown) => {
-        if (!cancelled) setStorageError(errorMessage(error, "無法讀取本機資料"));
+        if (!cancelled) setStorageErrorDetail(toStorageError(error, "load_failed"));
       });
     };
     const onVisible = () => { if (document.visibilityState === "visible") refresh(); };
@@ -157,15 +237,16 @@ export function usePersistentAppState(): PersistentAppState {
     try {
       await writeTaskRef.current;
       const snapshot = await clearAppSnapshot();
+      clearCachedLanguage();
       pendingRef.current = [];
       stoppedRef.current = false;
       acceptSnapshot(snapshot);
-      if (mountedRef.current) setStorageError(null);
+      if (mountedRef.current) setStorageErrorDetail(null);
       publish(snapshot);
     } catch (error) {
-      const message = errorMessage(error, "無法清除本機資料");
-      if (mountedRef.current) setStorageError(message);
-      throw new Error(message);
+      const detail = toStorageError(error, "clear_failed");
+      if (mountedRef.current) setStorageErrorDetail(detail);
+      throw new Error(formatStorageError(languageRef.current, detail));
     } finally {
       clearingRef.current = false;
     }
@@ -178,10 +259,21 @@ export function usePersistentAppState(): PersistentAppState {
       void clearLocalData().catch(() => undefined);
       return;
     }
+    if (action.type === "setLanguage") {
+      writeCachedLanguage(action.language);
+    }
     pendingRef.current.push({ id: ++nextIdRef.current, action });
     showState();
     flush();
   }, [clearLocalData, flush, showState]);
+
+  const storageError = useMemo(
+    () =>
+      storageErrorDetail
+        ? formatStorageError(state.language, storageErrorDetail)
+        : null,
+    [state.language, storageErrorDetail],
+  );
 
   return {
     state, dispatch, status, storageError,

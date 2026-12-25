@@ -1,12 +1,16 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
+import { notificationMessages } from "../supabase/functions/_shared/notification-copy";
 
 const code = readFileSync("public/push-handler.js", "utf8");
 const scope = "https://app.example/drink-water/";
 
 type Handler = (event: Record<string, unknown>) => void;
 
-function loadWorker(windows: Array<Record<string, unknown>> = []) {
+function loadWorker(
+  windows: Array<Record<string, unknown>> = [],
+  navigator?: { languages?: string[]; language?: string },
+) {
   const handlers: Record<string, Handler> = {};
   const showNotification = vi.fn().mockResolvedValue(undefined);
   const openWindow = vi.fn().mockResolvedValue(undefined);
@@ -14,6 +18,7 @@ function loadWorker(windows: Array<Record<string, unknown>> = []) {
     addEventListener: (name: string, handler: Handler) => { handlers[name] = handler; },
     registration: { scope, showNotification },
     clients: { matchAll: vi.fn().mockResolvedValue(windows), openWindow },
+    navigator,
   };
   new Function("self", code)(self);
 
@@ -26,6 +31,7 @@ function loadWorker(windows: Array<Record<string, unknown>> = []) {
     showNotification,
     openWindow,
     push: (payload: unknown) => run("push", { data: { json: () => payload } }),
+    pushInvalidJson: () => run("push", { data: { json: () => { throw new SyntaxError("bad json"); } } }),
     click: (url: unknown) => run("notificationclick", {
       notification: { close: vi.fn(), data: { url } },
     }),
@@ -67,5 +73,21 @@ describe("push-handler", () => {
     const own = { url: scope, navigate: vi.fn().mockRejectedValue(new TypeError("not controlled")), focus: vi.fn() };
     await loadWorker([own]).click("./");
     expect(own.focus).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    { navigator: { languages: ["th-TH", "en-US"] }, expected: notificationMessages.th[0] },
+    { navigator: { languages: ["en-US"] }, expected: notificationMessages.en[0] },
+    { navigator: { languages: ["zh-TW"] }, expected: notificationMessages["zh-TW"][0] },
+    { navigator: { languages: ["ja-JP"] }, expected: notificationMessages.en[0] },
+    { navigator: { language: "th" }, expected: notificationMessages.th[0] },
+    { navigator: undefined, expected: notificationMessages["zh-TW"][0] },
+  ])("推播內容損壞時依裝置語系顯示對應的備用文案 %#", async ({ navigator, expected }) => {
+    const worker = loadWorker([], navigator);
+    await worker.pushInvalidJson();
+    expect(worker.showNotification).toHaveBeenCalledTimes(1);
+    const [title, options] = worker.showNotification.mock.calls[0];
+    expect(title).toBe(expected.title);
+    expect(options.body).toBe(expected.body);
   });
 });

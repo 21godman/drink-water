@@ -19,10 +19,10 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       manifest: {
-        name: "drink-water 喝水記錄",
+        name: "drink-water",
         short_name: "drink-water",
-        description: "手機優先、保存最近七天紀錄的本機喝水工具。",
-        lang: "zh-Hant",
+        description: "Mobile-first local water tracker with a 7-day log.",
+        lang: "en",
         start_url: base,
         scope: base,
         display: "standalone",

@@ -48,6 +48,24 @@ export type AppSnapshot = {
   resetId: string;
 };
 
+export type StorageErrorCode =
+  | "open_failed"
+  | "upgrade_blocked"
+  | "invalid_format"
+  | "save_failed"
+  | "load_failed"
+  | "clear_failed";
+
+export class StorageError extends Error {
+  readonly code: StorageErrorCode;
+
+  constructor(code: StorageErrorCode) {
+    super(code);
+    this.name = "StorageError";
+    this.code = code;
+  }
+}
+
 export type PersistentAction = Exclude<AppAction, { type: "hydrate" | "reset" }>;
 
 type AppStateBase = Omit<
@@ -300,10 +318,10 @@ export function openDatabase(): Promise<IDBDatabase> {
       if (blocked) database.close();
       else resolve(database);
     };
-    request.onerror = () => reject(request.error ?? new Error("無法開啟本機資料庫"));
+    request.onerror = () => reject(request.error ?? new StorageError("open_failed"));
     request.onblocked = () => {
       blocked = true;
-      reject(new Error("請關閉其他舊版分頁，再重新載入 App"));
+      reject(new StorageError("upgrade_blocked"));
     };
   });
 }
@@ -320,7 +338,7 @@ function metadata(stored: StoredState | undefined) {
 function snapshotFromStored(stored: StoredState | undefined): AppSnapshot {
   if (!stored || stored.value === null) return { state: null, ...metadata(stored) };
   const state = normalizeAppState(stored.value);
-  if (!state) throw new Error("本機資料格式不正確");
+  if (!state) throw new StorageError("invalid_format");
   return {
     state: { ...state, records: pruneExpiredRecords(state.records) },
     ...metadata(stored),
@@ -344,7 +362,7 @@ async function updateSnapshot(
       transaction.onerror = () => {
         // Reject on abort, when rollback is complete and retry is safe.
       };
-      transaction.onabort = () => reject(failure ?? transaction.error ?? new Error("無法保存本機資料"));
+      transaction.onabort = () => reject(failure ?? transaction.error ?? new StorageError("save_failed"));
       request.onsuccess = () => {
         try {
           const stored = request.result as StoredState | undefined;

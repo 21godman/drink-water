@@ -109,7 +109,10 @@ describe("IndexedDB persistence", () => {
     });
     database.close();
 
-    await expect(loadAppState()).rejects.toThrow("本機資料格式不正確");
+    await expect(loadAppState()).rejects.toMatchObject({
+      name: "StorageError",
+      code: "invalid_format",
+    });
   });
 
   it("載入時只移除 0 mL 的壞紀錄，其他資料照常保留", async () => {

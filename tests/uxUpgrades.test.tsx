@@ -120,7 +120,7 @@ describe("UX upgrades", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "加入紀錄" }));
 
     expect(within(dialog).getByRole("alert").textContent).toBe(
-      "請輸入至少 1 mL 的容量。",
+      "請輸入至少 1 mL 的容量",
     );
     expect(screen.getByLabelText(/今日已喝 0 mL/)).toBeTruthy();
     expect(screen.queryByText(/已記錄 自訂容量/)).toBeNull();
