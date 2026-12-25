@@ -35,6 +35,7 @@ export const SCENE_IMAGE = {
   empty: "art/cat-thirsty.webp",
   history: "art/cat-happy.webp",
   settings: "art/cat-settings.webp",
+  update: "art/cat-celebrating.webp",
 };
 
 /** 乾淨純粹的一般水滴徽章 */
@@ -127,6 +128,20 @@ export function EmptyStateCat() {
         alt=""
         width={126}
         height={126}
+        decoding="async"
+      />
+    </div>
+  );
+}
+
+export function UpdateCat() {
+  return (
+    <div className="update-cat-illustration" aria-hidden="true">
+      <img
+        src={assetUrl(SCENE_IMAGE.update)}
+        alt=""
+        width={176}
+        height={176}
         decoding="async"
       />
     </div>

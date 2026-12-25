@@ -101,9 +101,6 @@ describe("PWA global message priority", () => {
   const defaultProps = {
     storageError: null,
     retrySave: vi.fn(),
-    needRefresh: false,
-    applyUpdate: vi.fn().mockResolvedValue(undefined),
-    dismissUpdate: vi.fn(),
     isOnline: true,
     showInstallPrompt: false,
     install: vi.fn().mockResolvedValue("accepted"),
@@ -112,28 +109,17 @@ describe("PWA global message priority", () => {
     dismissOfflineReady: vi.fn(),
   };
 
-  it("依保存錯誤、更新、離線、安裝的順序顯示單一訊息", () => {
+  it("依保存錯誤、離線、安裝的順序顯示單一訊息", () => {
     const { rerender } = render(
       <PwaStatusBanner
         {...defaultProps}
         storageError="寫入失敗"
-        needRefresh
         isOnline={false}
         showInstallPrompt
       />,
     );
     expect(screen.getByText(/本次變更尚未保存/)).toBeTruthy();
-    expect(screen.queryByText(/新版本/)).toBeNull();
-
-    rerender(
-      <PwaStatusBanner
-        {...defaultProps}
-        needRefresh
-        isOnline={false}
-        showInstallPrompt
-      />,
-    );
-    expect(screen.getByText(/新版本已準備好/)).toBeTruthy();
+    expect(screen.queryByText(/目前離線/)).toBeNull();
 
     rerender(
       <PwaStatusBanner
@@ -148,16 +134,9 @@ describe("PWA global message priority", () => {
     expect(screen.getByText(/安裝到手機/)).toBeTruthy();
   });
 
-  it("連接更新與安裝提示的操作", () => {
-    const dismissUpdate = vi.fn();
-    const { rerender } = render(
-      <PwaStatusBanner {...defaultProps} needRefresh dismissUpdate={dismissUpdate} />,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "稍後" }));
-    expect(dismissUpdate).toHaveBeenCalledOnce();
-
+  it("連接安裝提示的操作", () => {
     const install = vi.fn().mockResolvedValue("accepted");
-    rerender(
+    render(
       <PwaStatusBanner {...defaultProps} showInstallPrompt install={install} />,
     );
     fireEvent.click(screen.getByRole("button", { name: "安裝" }));

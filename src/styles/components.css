@@ -144,11 +144,6 @@
   background: var(--danger-wash);
 }
 
-.system-banner-update {
-  color: var(--water-deep);
-  background: #def1fa;
-}
-
 .system-banner-offline {
   color: #6b523d;
   background: var(--apricot-wash);
@@ -461,6 +456,46 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  margin-top: 22px;
+}
+
+/* 更新彈窗：置中顯示，鯊魚貓從卡片上緣探頭 */
+.update-dialog {
+  align-self: center;
+  width: min(100%, 340px);
+  margin-top: 72px;
+  padding-bottom: 24px;
+  border-radius: var(--radius-xl);
+  text-align: center;
+}
+
+/* 不能關閉，所以不顯示拖曳把手 */
+.update-dialog .sheet-handle {
+  display: none;
+}
+
+.update-dialog .sheet-drag-zone {
+  padding-top: 0;
+}
+
+.update-cat-illustration img {
+  display: block;
+  margin: -72px auto 12px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 14px rgba(58, 48, 42, 0.16));
+}
+
+.update-dialog .sheet-heading {
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.update-dialog .confirmation-copy {
+  text-wrap: balance;
+}
+
+.update-dialog .primary-button {
+  width: 100%;
   margin-top: 22px;
 }
 

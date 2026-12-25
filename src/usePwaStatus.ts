@@ -26,7 +26,6 @@ export type PwaStatus = {
   dismissOfflineReady: () => void;
   needRefresh: boolean;
   applyUpdate: () => Promise<void>;
-  dismissUpdate: () => void;
 };
 
 function readInstallPromptDismissed(): boolean {
@@ -81,7 +80,7 @@ export function usePwaStatus(): PwaStatus {
   );
   const {
     offlineReady: [offlineReady, setOfflineReady],
-    needRefresh: [needRefresh, setNeedRefresh],
+    needRefresh: [needRefresh],
     updateServiceWorker,
   } = useRegisterSW();
 
@@ -148,6 +147,24 @@ export function usePwaStatus(): PwaStatus {
     return choice.outcome;
   }, [installEvent, isInstalled]);
 
+  const applyUpdate = useCallback(async () => {
+    const registration = await navigator.serviceWorker?.getRegistration();
+    if (!registration?.waiting) {
+      // Another window already switched to the new version, so only this page
+      // is old. Without this the dialog, which cannot be closed, would hang.
+      window.location.reload();
+      return;
+    }
+    // The plugin does not reload a page that had no service worker when it
+    // first opened, so reload here once the new version takes over.
+    navigator.serviceWorker?.addEventListener(
+      "controllerchange",
+      () => window.location.reload(),
+      { once: true },
+    );
+    await updateServiceWorker(true);
+  }, [updateServiceWorker]);
+
   return {
     canInstall,
     installMode,
@@ -162,7 +179,6 @@ export function usePwaStatus(): PwaStatus {
     offlineReady,
     dismissOfflineReady: () => setOfflineReady(false),
     needRefresh,
-    applyUpdate: () => updateServiceWorker(true),
-    dismissUpdate: () => setNeedRefresh(false),
+    applyUpdate,
   };
 }

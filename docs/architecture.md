@@ -71,8 +71,8 @@ IndexedDB version 3 沿用原本的 object store。載入舊快照時，如果�
 2. 首次線上開啟後，Service Worker 預先快取 App shell、樣式與圖示，之後可離線重新載入前端入口。字型隨 App 一起發布，不連線到 Google；只有用過的字型檔會存進 Cache Storage 的 `fonts`。正式 build 會在 `index.html` 加入 CSP（`contentSecurityPolicy.ts`），只允許自己的檔案、Cloudflare Turnstile 與設定的 Supabase；新增外部來源時要同步更新。
 3. 喝水資料仍只由 IndexedDB 管理，不會寫入 Cache Storage，也不會使用 localStorage 備份。
 4. localStorage 只保存「已關閉主動安裝提示」與待雲端清理時間；後者不包含 JWT、Push endpoint 或喝水資料，Supabase session 仍由 Auth SDK 自己管理。
-5. 新 Service Worker 下載完成後會自動啟用並重新載入頁面，不需要使用者操作。
-6. 全域狀態提示依序處理 IndexedDB 保存錯誤、版本更新、離線與安裝，避免多個訊息同時競爭畫面。
+5. 新 Service Worker 下載完成後會先等待，並跳出更新彈窗（`src/components/UpdateDialog.tsx`）。彈窗無法關閉，按「更新」才會啟用新版本、重新載入頁面並繼續使用。若 App 的所有視窗都已關閉，瀏覽器會在下次開啟時直接使用新版本，不再詢問。
+6. 全域狀態提示依序處理 IndexedDB 保存錯誤、離線與安裝，避免多個訊息同時競爭畫面。有變更尚未保存時不顯示更新彈窗，因為重新載入會遺失該變更。
 
 ## GitHub Pages 發布與公開安全
 

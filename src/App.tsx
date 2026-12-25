@@ -8,6 +8,7 @@ import {
   NavSettingsIcon,
   NavTodayIcon,
 } from "./components/BrandIllustrations";
+import UpdateDialog from "./components/UpdateDialog";
 import {
   createDemoCloudReminders,
   createMaxAquariumDemoState,
@@ -137,9 +138,6 @@ function AppContent({
       <PwaStatusBanner
         storageError={storageError}
         retrySave={retrySave}
-        needRefresh={pwa.needRefresh}
-        applyUpdate={pwa.applyUpdate}
-        dismissUpdate={pwa.dismissUpdate}
         isOnline={pwa.isOnline}
         showInstallPrompt={state.isOnboarded && pwa.showInstallPrompt}
         install={pwa.install}
@@ -190,6 +188,11 @@ function AppContent({
           </button>
         ))}
       </nav>
+
+      {/* Updating reloads the page, so an unsaved change must be retried first. */}
+      {pwa.needRefresh && !storageError ? (
+        <UpdateDialog applyUpdate={pwa.applyUpdate} />
+      ) : null}
     </div>
   );
 }

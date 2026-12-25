@@ -17,7 +17,8 @@ export default defineConfig({
     react(),
     contentSecurityPolicyPlugin(),
     VitePWA({
-      registerType: "autoUpdate",
+      // A new version waits until the user taps "Update" in UpdateDialog.
+      registerType: "prompt",
       manifest: {
         name: "drink-water",
         short_name: "drink-water",
@@ -68,7 +69,6 @@ export default defineConfig({
             },
           },
         ],
-        skipWaiting: true,
       },
       devOptions: {
         enabled: false,

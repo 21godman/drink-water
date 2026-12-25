@@ -3,9 +3,6 @@ import { useI18n } from "./i18n";
 type PwaStatusBannerProps = {
   storageError: string | null;
   retrySave: () => void;
-  needRefresh: boolean;
-  applyUpdate: () => Promise<void>;
-  dismissUpdate: () => void;
   isOnline: boolean;
   showInstallPrompt: boolean;
   install: () => Promise<unknown>;
@@ -17,9 +14,6 @@ type PwaStatusBannerProps = {
 export default function PwaStatusBanner({
   storageError,
   retrySave,
-  needRefresh,
-  applyUpdate,
-  dismissUpdate,
   isOnline,
   showInstallPrompt,
   install,
@@ -33,18 +27,6 @@ export default function PwaStatusBanner({
       <aside className="system-banner system-banner-error" role="alert">
         <span>{t("pwa.unsaved", { error: storageError })}</span>
         <button type="button" onClick={retrySave}>{t("pwa.retry")}</button>
-      </aside>
-    );
-  }
-
-  if (needRefresh) {
-    return (
-      <aside className="system-banner system-banner-update" role="status" aria-live="polite">
-        <span>{t("pwa.updateReady")}</span>
-        <span className="system-banner-actions">
-          <button type="button" onClick={dismissUpdate}>{t("pwa.later")}</button>
-          <button type="button" onClick={() => void applyUpdate()}>{t("pwa.updateNow")}</button>
-        </span>
       </aside>
     );
   }
