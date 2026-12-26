@@ -1,11 +1,12 @@
 import { useMemo, useState, type CSSProperties, type Dispatch } from "react";
 import { computeAquariumStats } from "../aquarium";
-import { getDayGoal, localDateKey } from "../appState";
+import { localDateKey } from "../appState";
 import {
   HistoryCatBanner,
   RecordDropIcon,
 } from "../components/BrandIllustrations";
 import RecordDialog from "../components/RecordDialog";
+import { buildSevenDayBuckets, type DayBucket } from "../domain/hydration";
 import { useI18n } from "../i18n";
 import type { AppAction, AppState, DrinkRecord } from "../types";
 
@@ -14,38 +15,6 @@ type HistoryViewProps = {
   dispatch?: Dispatch<AppAction>;
   now?: Date;
 };
-
-type DayBucket = {
-  key: string;
-  date: Date;
-  records: DrinkRecord[];
-  total: number;
-  goal: number;
-};
-
-function buildSevenDays(state: AppState, reference: Date): DayBucket[] {
-  return Array.from({ length: 7 }, (_, index) => {
-    const date = new Date(reference);
-    date.setHours(12, 0, 0, 0);
-    date.setDate(reference.getDate() - (6 - index));
-    const key = localDateKey(date);
-    const records = state.records
-      .filter((record) => localDateKey(new Date(record.consumedAt)) === key)
-      .sort(
-        (first, second) =>
-          new Date(second.consumedAt).getTime() -
-          new Date(first.consumedAt).getTime(),
-      );
-
-    return {
-      key,
-      date,
-      records,
-      total: records.reduce((sum, record) => sum + record.amountMl, 0),
-      goal: getDayGoal(records, state.profile!),
-    };
-  });
-}
 
 export default function HistoryView({
   state,
@@ -73,7 +42,7 @@ export default function HistoryView({
     [locale],
   );
 
-  const days = useMemo(() => buildSevenDays(state, now), [state, todayKey]);
+  const days = useMemo(() => buildSevenDayBuckets(state, now), [state, todayKey]);
   const dailyGoal = days[days.length - 1].goal;
   const average = Math.round(
     days.reduce((sum, day) => sum + day.total, 0) / days.length,

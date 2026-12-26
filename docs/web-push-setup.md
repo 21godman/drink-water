@@ -128,16 +128,17 @@ openssl rand -hex 32
 npm run supabase:deploy
 ```
 
-這個指令使用 Supabase API 在雲端打包，不使用 Docker。完成後到 Dashboard 的 Edge Functions 頁面確認以下六個 Function 都存在：
+這個指令使用 Supabase API 在雲端打包，不使用 Docker。完成後到 Dashboard 的 Edge Functions 頁面確認以下七個 Function 都存在：
 
 - `redeem-invite`
 - `create-invite`
+- `members`
 - `register-push`
 - `sync-reminder-settings`
 - `test-reminder`
 - `send-reminders`
 
-前五個只接受有效使用者 JWT；`send-reminders` 由 cron secret 驗證排程呼叫。
+前六個只接受有效使用者 JWT；`send-reminders` 由 cron secret 驗證排程呼叫。
 
 ## 7. 建立每 30 分鐘排程
 

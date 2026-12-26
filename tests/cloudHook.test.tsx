@@ -608,4 +608,36 @@ describe("useCloudReminders subscription reconciliation", () => {
       expect(result.current.cloudCleanupPending).toBe(false);
     });
   });
+
+  it("切換語系時只更新推播語系，不會重新查詢雲端資料表", async () => {
+    const subscription = {
+      endpoint: "https://push.example/subscription",
+      options: {
+        applicationServerKey: new Uint8Array([1, 2, 3, 4]).buffer,
+      },
+      unsubscribe: vi.fn().mockResolvedValue(true),
+    };
+    const client = supabaseClient(null);
+    installPushBrowser(subscription as unknown as PushSubscription);
+    supabaseMocks.getSupabaseClient.mockReturnValue(client);
+
+    const initialProps: { language: "zh-TW" | "en" } = { language: "zh-TW" };
+    const { result, rerender } = renderHook(
+      ({ language }: { language: "zh-TW" | "en" }) =>
+        useCloudReminders({ isInstalled: true, isOnline: true, language }),
+      { initialProps },
+    );
+
+    await waitFor(() => expect(result.current.subscriptionActive).toBe(true));
+    await waitFor(() => expect(client.functions.invoke).toHaveBeenCalledTimes(1));
+
+    const initialFromCalls = client.from.mock.calls.length;
+    rerender({ language: "en" });
+
+    await waitFor(() => expect(client.functions.invoke).toHaveBeenCalledTimes(2));
+    expect(client.from.mock.calls.length).toBe(initialFromCalls);
+    expect(client.functions.invoke).toHaveBeenLastCalledWith("register-push", {
+      body: { subscription: { endpoint: subscription.endpoint }, language: "en" },
+    });
+  });
 });

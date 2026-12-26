@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
+import { isIosDevice } from "./utils/platform";
+import { safeStorageGet, safeStorageSet } from "./utils/storage";
 
 const INSTALL_PROMPT_DISMISSED_KEY =
   "drink-water:pwa-install-prompt-dismissed";
@@ -29,19 +31,11 @@ export type PwaStatus = {
 };
 
 function readInstallPromptDismissed(): boolean {
-  try {
-    return localStorage.getItem(INSTALL_PROMPT_DISMISSED_KEY) === "true";
-  } catch {
-    return false;
-  }
+  return safeStorageGet(INSTALL_PROMPT_DISMISSED_KEY) === "true";
 }
 
 function rememberInstallPromptDismissed() {
-  try {
-    localStorage.setItem(INSTALL_PROMPT_DISMISSED_KEY, "true");
-  } catch {
-    // Installation remains available from settings when storage is unavailable.
-  }
+  safeStorageSet(INSTALL_PROMPT_DISMISSED_KEY, "true");
 }
 
 export function isStandaloneDisplay(): boolean {
@@ -56,14 +50,9 @@ export function isStandaloneDisplay(): boolean {
 }
 
 export function detectIosInstallMode(): Exclude<InstallMode, "native"> {
-  if (typeof navigator === "undefined") return "none";
+  if (typeof navigator === "undefined" || !isIosDevice()) return "none";
 
   const userAgent = navigator.userAgent;
-  const isIos =
-    /iPad|iPhone|iPod/.test(userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  if (!isIos) return "none";
-
   const isSafari =
     /Safari/i.test(userAgent) &&
     !/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/i.test(userAgent);
@@ -74,7 +63,9 @@ export function usePwaStatus(): PwaStatus {
   const [installEvent, setInstallEvent] =
     useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(isStandaloneDisplay);
-  const [isOnline, setIsOnline] = useState(() => navigator.onLine);
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator !== "undefined" ? navigator.onLine : true,
+  );
   const [installPromptDismissed, setInstallPromptDismissed] = useState(
     readInstallPromptDismissed,
   );
@@ -157,12 +148,21 @@ export function usePwaStatus(): PwaStatus {
     }
     // The plugin does not reload a page that had no service worker when it
     // first opened, so reload here once the new version takes over.
+    const handleControllerChange = () => window.location.reload();
     navigator.serviceWorker?.addEventListener(
       "controllerchange",
-      () => window.location.reload(),
+      handleControllerChange,
       { once: true },
     );
-    await updateServiceWorker(true);
+    try {
+      await updateServiceWorker(true);
+    } catch (error) {
+      navigator.serviceWorker?.removeEventListener(
+        "controllerchange",
+        handleControllerChange,
+      );
+      throw error;
+    }
   }, [updateServiceWorker]);
 
   return {
@@ -171,9 +171,7 @@ export function usePwaStatus(): PwaStatus {
     isInstalled,
     isOnline,
     showInstallPrompt:
-      canInstall &&
-      installMode === "native" &&
-      !installPromptDismissed,
+      canInstall && installMode === "native" && !installPromptDismissed,
     install,
     dismissInstallPrompt,
     offlineReady,

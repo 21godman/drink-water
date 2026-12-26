@@ -36,10 +36,17 @@ function loadTurnstile(): Promise<TurnstileApi> {
     const script = existing ?? document.createElement("script");
 
     const handleLoad = () => {
-      if (window.turnstile) resolve(window.turnstile);
-      else reject(new Error("turnstile_load_failed"));
+      if (window.turnstile) {
+        resolve(window.turnstile);
+      } else {
+        script.remove();
+        reject(new Error("turnstile_load_failed"));
+      }
     };
-    const handleError = () => reject(new Error("turnstile_load_failed"));
+    const handleError = () => {
+      script.remove();
+      reject(new Error("turnstile_load_failed"));
+    };
 
     script.addEventListener("load", handleLoad, { once: true });
     script.addEventListener("error", handleError, { once: true });
@@ -64,11 +71,21 @@ export default function TurnstileWidget({
 }) {
   const { language, t } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
+  const renderedConfigRef = useRef<string | null>(null);
 
   useEffect(() => {
     let active = true;
     let api: TurnstileApi | null = null;
     let widgetId: string | null = null;
+    const configKey = `${siteKey}:${language}`;
+
+    if (
+      renderedConfigRef.current !== null &&
+      renderedConfigRef.current !== configKey
+    ) {
+      onToken("");
+    }
+    renderedConfigRef.current = configKey;
 
     loadTurnstile()
       .then((loadedApi) => {

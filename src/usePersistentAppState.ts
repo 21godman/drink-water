@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+} from "react";
 import { appReducer, initialState } from "./appState";
 import { translate, type TranslationKey } from "./i18n";
 import {
@@ -11,6 +18,12 @@ import {
   type StorageErrorCode,
 } from "./indexedDb";
 import type { AppAction, AppLanguage, AppState } from "./types";
+import {
+  safeStorageGet,
+  safeStorageRemove,
+  safeStorageSet,
+} from "./utils/storage";
+import { isAppLanguage } from "./utils/validation";
 
 export type PersistenceStatus = "loading" | "ready" | "load-error";
 export type PersistentAppState = {
@@ -40,40 +53,17 @@ const STORAGE_ERROR_KEYS: Record<StorageErrorCode, TranslationKey> = {
   clear_failed: "storage.clearFailed",
 };
 
-function isAppLanguage(value: unknown): value is AppLanguage {
-  return value === "en" || value === "zh-TW" || value === "th";
-}
-
 function readCachedLanguage(): AppLanguage {
-  try {
-    const cached =
-      typeof window !== "undefined"
-        ? window.localStorage.getItem(LANGUAGE_CACHE_KEY)
-        : null;
-    return isAppLanguage(cached) ? cached : initialState.language;
-  } catch {
-    return initialState.language;
-  }
+  const cached = safeStorageGet(LANGUAGE_CACHE_KEY);
+  return isAppLanguage(cached) ? cached : initialState.language;
 }
 
 function writeCachedLanguage(language: AppLanguage): void {
-  try {
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(LANGUAGE_CACHE_KEY, language);
-    }
-  } catch {
-    // Ignore storage errors (e.g. private browsing quota restrictions).
-  }
+  safeStorageSet(LANGUAGE_CACHE_KEY, language);
 }
 
 function clearCachedLanguage(): void {
-  try {
-    if (typeof window !== "undefined") {
-      window.localStorage.removeItem(LANGUAGE_CACHE_KEY);
-    }
-  } catch {
-    // Ignore storage errors (e.g. private browsing quota restrictions).
-  }
+  safeStorageRemove(LANGUAGE_CACHE_KEY);
 }
 
 function toStorageError(
@@ -104,47 +94,61 @@ export function usePersistentAppState(): PersistentAppState {
     language: readCachedLanguage(),
   }));
   const [status, setStatus] = useState<PersistenceStatus>("loading");
-  const [storageErrorDetail, setStorageErrorDetail] = useState<StorageErrorDetail | null>(null);
+  const [storageErrorDetail, setStorageErrorDetail] =
+    useState<StorageErrorDetail | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const languageRef = useRef<AppLanguage>(state.language);
   languageRef.current = state.language;
   const confirmedRef = useRef<AppSnapshot | null>(null);
   const pendingRef = useRef<PendingAction[]>([]);
   const nextIdRef = useRef(0);
+  const refreshSeqRef = useRef(0);
   const writeTaskRef = useRef<Promise<void> | null>(null);
   const stoppedRef = useRef(false);
   const clearingRef = useRef(false);
   const mountedRef = useRef(false);
   const channelRef = useRef<BroadcastChannel | null>(null);
 
-  const showState = useCallback(() => {
-    if (!mountedRef.current) return;
-    setState(pendingRef.current.reduce(
-      (current, entry) => appReducer(current, entry.action),
-      confirmedRef.current?.state ?? initialState,
-    ));
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
   }, []);
 
-  const acceptSnapshot = useCallback((snapshot: AppSnapshot) => {
-    const confirmed = confirmedRef.current;
-    if (confirmed && snapshot.revision < confirmed.revision) {
-      // An older write may just have acknowledged pending operations. Repaint
-      // from the newer confirmed snapshot after removing those operations.
+  const showState = useCallback(() => {
+    if (!mountedRef.current) return;
+    setState(
+      pendingRef.current.reduce(
+        (current, entry) => appReducer(current, entry.action),
+        confirmedRef.current?.state ?? initialState,
+      ),
+    );
+  }, []);
+
+  const acceptSnapshot = useCallback(
+    (snapshot: AppSnapshot) => {
+      const confirmed = confirmedRef.current;
+      if (confirmed && snapshot.revision < confirmed.revision) {
+        // An older write may just have acknowledged pending operations. Repaint
+        // from the newer confirmed snapshot after removing those operations.
+        showState();
+        return;
+      }
+      if (confirmed && confirmed.resetId !== snapshot.resetId) {
+        pendingRef.current = [];
+        stoppedRef.current = false;
+        if (mountedRef.current) setStorageErrorDetail(null);
+        if (snapshot.state === null) clearCachedLanguage();
+      }
+      if (snapshot.state !== null) {
+        writeCachedLanguage(snapshot.state.language);
+      }
+      confirmedRef.current = snapshot;
       showState();
-      return;
-    }
-    if (confirmed && confirmed.resetId !== snapshot.resetId) {
-      pendingRef.current = [];
-      stoppedRef.current = false;
-      if (mountedRef.current) setStorageErrorDetail(null);
-      if (snapshot.state === null) clearCachedLanguage();
-    }
-    if (snapshot.state !== null) {
-      writeCachedLanguage(snapshot.state.language);
-    }
-    confirmedRef.current = snapshot;
-    showState();
-  }, [showState]);
+    },
+    [showState],
+  );
 
   const publish = useCallback((snapshot: AppSnapshot) => {
     try {
@@ -154,62 +158,96 @@ export function usePersistentAppState(): PersistentAppState {
     }
   }, []);
 
-  const flush = useCallback(function flushQueue() {
-    if (writeTaskRef.current || clearingRef.current || stoppedRef.current || !confirmedRef.current || !pendingRef.current.length) return;
-    const run = async () => {
-      while (pendingRef.current.length && !clearingRef.current && !stoppedRef.current) {
-        const batch = [...pendingRef.current];
-        const resetId = confirmedRef.current!.resetId;
-        try {
-          const snapshot = await commitAppActions(batch.map(({ action }) => action), resetId);
-          const savedIds = new Set(batch.map(({ id }) => id));
-          pendingRef.current = pendingRef.current.filter(({ id }) => !savedIds.has(id));
-          acceptSnapshot(snapshot);
-          if (mountedRef.current) setStorageErrorDetail(null);
-          publish(snapshot);
-        } catch (error) {
-          if (confirmedRef.current?.resetId !== resetId) continue;
-          stoppedRef.current = true;
-          if (mountedRef.current) setStorageErrorDetail(toStorageError(error, "save_failed"));
-        }
+  const flush = useCallback(
+    function flushQueue() {
+      if (
+        writeTaskRef.current ||
+        clearingRef.current ||
+        stoppedRef.current ||
+        !confirmedRef.current ||
+        !pendingRef.current.length
+      ) {
+        return;
       }
-    };
-    writeTaskRef.current = run().finally(() => {
-      writeTaskRef.current = null;
-      flushQueue();
-    });
-  }, [acceptSnapshot, publish]);
+      const run = async () => {
+        while (
+          pendingRef.current.length &&
+          !clearingRef.current &&
+          !stoppedRef.current
+        ) {
+          const batch = [...pendingRef.current];
+          const resetId = confirmedRef.current!.resetId;
+          try {
+            const snapshot = await commitAppActions(
+              batch.map(({ action }) => action),
+              resetId,
+            );
+            const savedIds = new Set(batch.map(({ id }) => id));
+            pendingRef.current = pendingRef.current.filter(
+              ({ id }) => !savedIds.has(id),
+            );
+            acceptSnapshot(snapshot);
+            if (mountedRef.current) setStorageErrorDetail(null);
+            publish(snapshot);
+          } catch (error) {
+            if (confirmedRef.current?.resetId !== resetId) continue;
+            stoppedRef.current = true;
+            if (mountedRef.current) {
+              setStorageErrorDetail(toStorageError(error, "save_failed"));
+            }
+          }
+        }
+      };
+      writeTaskRef.current = run().finally(() => {
+        writeTaskRef.current = null;
+        flushQueue();
+      });
+    },
+    [acceptSnapshot, publish],
+  );
 
   useEffect(() => {
     let cancelled = false;
-    mountedRef.current = true;
     setStatus("loading");
     setStorageErrorDetail(null);
-    loadAppSnapshot().then((snapshot) => {
-      if (cancelled) return;
-      acceptSnapshot(snapshot);
-      setStatus("ready");
-    }).catch((error: unknown) => {
-      if (cancelled) return;
-      setStorageErrorDetail(toStorageError(error, "load_failed"));
-      setStatus("load-error");
-    });
-    return () => { cancelled = true; mountedRef.current = false; };
+    loadAppSnapshot()
+      .then((snapshot) => {
+        if (cancelled) return;
+        acceptSnapshot(snapshot);
+        setStatus("ready");
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setStorageErrorDetail(toStorageError(error, "load_failed"));
+        setStatus("load-error");
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [acceptSnapshot, loadAttempt]);
 
   useEffect(() => {
     let cancelled = false;
     const refresh = () => {
       if (!confirmedRef.current) return;
-      void loadAppSnapshot().then((snapshot) => {
-        if (cancelled) return;
-        acceptSnapshot(snapshot);
-        if (!pendingRef.current.length) setStorageErrorDetail(null);
-      }).catch((error: unknown) => {
-        if (!cancelled) setStorageErrorDetail(toStorageError(error, "load_failed"));
-      });
+      const seq = ++refreshSeqRef.current;
+      void loadAppSnapshot()
+        .then((snapshot) => {
+          if (cancelled) return;
+          acceptSnapshot(snapshot);
+          if (seq === refreshSeqRef.current && !pendingRef.current.length) {
+            setStorageErrorDetail(null);
+          }
+        })
+        .catch((error: unknown) => {
+          if (!cancelled && seq === refreshSeqRef.current) {
+            setStorageErrorDetail(toStorageError(error, "load_failed"));
+          }
+        });
     };
-    const onVisible = () => { if (document.visibilityState === "visible") refresh(); };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
     let channel: BroadcastChannel | null = null;
     try {
       if (typeof BroadcastChannel !== "undefined") {
@@ -252,20 +290,29 @@ export function usePersistentAppState(): PersistentAppState {
     }
   }, [acceptSnapshot, publish]);
 
-  const dispatch = useCallback((action: AppAction) => {
-    // Hydration only comes from the database, never from a stale UI snapshot.
-    if (action.type === "hydrate" || clearingRef.current || !confirmedRef.current) return;
-    if (action.type === "reset") {
-      void clearLocalData().catch(() => undefined);
-      return;
-    }
-    if (action.type === "setLanguage") {
-      writeCachedLanguage(action.language);
-    }
-    pendingRef.current.push({ id: ++nextIdRef.current, action });
-    showState();
-    flush();
-  }, [clearLocalData, flush, showState]);
+  const dispatch = useCallback(
+    (action: AppAction) => {
+      // Hydration only comes from the database, never from a stale UI snapshot.
+      if (
+        action.type === "hydrate" ||
+        clearingRef.current ||
+        !confirmedRef.current
+      ) {
+        return;
+      }
+      if (action.type === "reset") {
+        void clearLocalData().catch(() => undefined);
+        return;
+      }
+      if (action.type === "setLanguage") {
+        writeCachedLanguage(action.language);
+      }
+      pendingRef.current.push({ id: ++nextIdRef.current, action });
+      showState();
+      flush();
+    },
+    [clearLocalData, flush, showState],
+  );
 
   const storageError = useMemo(
     () =>
@@ -276,9 +323,15 @@ export function usePersistentAppState(): PersistentAppState {
   );
 
   return {
-    state, dispatch, status, storageError,
+    state,
+    dispatch,
+    status,
+    storageError,
     retryLoad: () => setLoadAttempt((attempt) => attempt + 1),
-    retrySave: () => { stoppedRef.current = false; flush(); },
+    retrySave: () => {
+      stoppedRef.current = false;
+      flush();
+    },
     clearLocalData,
   };
 }

@@ -6,6 +6,7 @@ import {
   requireUser,
   userAuthError,
 } from "../_shared/supabase.ts";
+import { configureWebPush, getPushStatusCode } from "../_shared/webpush.ts";
 import { PUSH_TIMEOUT_MS, withDeadline } from "../_shared/delivery-runner.ts";
 import {
   isPushEndpoint,
@@ -28,17 +29,6 @@ type PushSubscriptionRow = {
   p256dh: string;
   auth: string;
 };
-
-function requiredEnv(name: string): string {
-  const value = Deno.env.get(name);
-  if (!value) throw new Error(`Missing required environment variable: ${name}`);
-  return value;
-}
-
-function pushStatusCode(error: unknown): number | null {
-  const statusCode = (error as { statusCode?: unknown })?.statusCode;
-  return typeof statusCode === "number" ? statusCode : null;
-}
 
 Deno.serve(withCors(async (request) => {
   if (request.method !== "POST") {
@@ -86,11 +76,7 @@ Deno.serve(withCors(async (request) => {
     }
 
     const subscription = data as PushSubscriptionRow;
-    webpush.setVapidDetails(
-      requiredEnv("VAPID_SUBJECT"),
-      requiredEnv("VAPID_PUBLIC_KEY"),
-      requiredEnv("VAPID_PRIVATE_KEY"),
-    );
+    configureWebPush();
 
     try {
       const message = notificationMessage(language);
@@ -111,7 +97,7 @@ Deno.serve(withCors(async (request) => {
       ));
       return jsonResponse({ sent: true });
     } catch (pushError) {
-      const statusCode = pushStatusCode(pushError);
+      const statusCode = getPushStatusCode(pushError);
       if (statusCode === 404 || statusCode === 410) {
         const { error: disableError } = await admin
           .from("push_subscriptions")

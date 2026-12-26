@@ -1,6 +1,7 @@
 import webpush from "web-push";
 import { errorResponse, jsonResponse } from "../_shared/http.ts";
-import { createAdminClient } from "../_shared/supabase.ts";
+import { createAdminClient, requiredEnv } from "../_shared/supabase.ts";
+import { configureWebPush } from "../_shared/webpush.ts";
 import { safeErrorMessage } from "../_shared/validation.ts";
 import { notificationMessage } from "../_shared/notification-copy.ts";
 import {
@@ -8,12 +9,6 @@ import {
   PUSH_TIMEOUT_MS,
   type Delivery,
 } from "../_shared/delivery-runner.ts";
-
-function requiredEnv(name: string): string {
-  const value = Deno.env.get(name);
-  if (!value) throw new Error(`Missing required environment variable: ${name}`);
-  return value;
-}
 
 function constantTimeEqual(left: string, right: string): boolean {
   const encoder = new TextEncoder();
@@ -40,11 +35,7 @@ Deno.serve(async (request) => {
       return errorResponse("unauthorized", "排程驗證失敗。", 401);
     }
 
-    webpush.setVapidDetails(
-      requiredEnv("VAPID_SUBJECT"),
-      requiredEnv("VAPID_PUBLIC_KEY"),
-      requiredEnv("VAPID_PRIVATE_KEY"),
-    );
+    configureWebPush();
 
     const admin = createAdminClient();
     const { data, error } = await admin.rpc("claim_due_deliveries", {

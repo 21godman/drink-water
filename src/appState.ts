@@ -4,13 +4,23 @@ import {
   MAX_EQUIPPED_COMPANIONS,
   syncAquariumForDates,
 } from "./aquarium";
-import type {
-  AppAction,
-  AppState,
-  DrinkRecord,
-  ReminderSettings,
-  UserProfile,
-} from "./types";
+import { getDailyGoal, getDayGoal } from "./domain/hydration";
+import type { AppAction, AppState, ReminderSettings } from "./types";
+import {
+  getRetentionBounds,
+  isSameLocalDay,
+  localDateKey,
+  toDateTimeLocal,
+} from "./utils/date";
+
+export {
+  getDailyGoal,
+  getDayGoal,
+  getRetentionBounds,
+  isSameLocalDay,
+  localDateKey,
+  toDateTimeLocal,
+};
 
 export const defaultReminderSettings: ReminderSettings = {
   enabled: false,
@@ -28,59 +38,6 @@ export const initialState: AppState = {
   reminderSettings: defaultReminderSettings,
   aquarium: defaultAquariumState,
 };
-
-export function getDailyGoal(profile: UserProfile): number {
-  const goalMl =
-    profile.goalMode === "custom" && profile.customGoalMl
-      ? profile.customGoalMl
-      : (profile.heightCm + profile.weightKg) * 10;
-
-  // A goal that rounds to 0 would make every new record invalid.
-  return Math.max(1, Math.round(goalMl));
-}
-
-// The first record of a day locks that day's goal, so changing the goal later
-// only affects days that have no records yet.
-export function getDayGoal(
-  dayRecords: readonly DrinkRecord[],
-  profile: UserProfile,
-): number {
-  let first: DrinkRecord | undefined;
-  for (const record of dayRecords) {
-    if (!first || new Date(record.consumedAt) < new Date(first.consumedAt)) {
-      first = record;
-    }
-  }
-  return first?.goalMlAtTime ?? getDailyGoal(profile);
-}
-
-export function localDateKey(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-export function getRetentionBounds(reference = new Date()): {
-  earliest: Date;
-  latest: Date;
-} {
-  const earliest = new Date(reference);
-  earliest.setHours(0, 0, 0, 0);
-  earliest.setDate(earliest.getDate() - 6);
-
-  return { earliest, latest: new Date(reference) };
-}
-
-export function isSameLocalDay(isoDate: string, reference: Date): boolean {
-  return localDateKey(new Date(isoDate)) === localDateKey(reference);
-}
-
-export function toDateTimeLocal(isoDate: string): string {
-  const date = new Date(isoDate);
-  const offsetMs = date.getTimezoneOffset() * 60_000;
-  return new Date(date.getTime() - offsetMs).toISOString().slice(0, 16);
-}
 
 export function createId(prefix: string): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {

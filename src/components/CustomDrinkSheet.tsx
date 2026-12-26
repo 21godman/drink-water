@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useI18n } from "../i18n";
+import { parsePositiveNumber } from "../utils/validation";
 import BottomSheet from "./BottomSheet";
 
 const QUICK_CUSTOM_PRESETS = [150, 250, 350, 500] as const;
@@ -19,8 +20,9 @@ export default function CustomDrinkSheet({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const amountMl = Math.round(Number(amount));
-    if (!Number.isFinite(amountMl) || amountMl < 1) {
+    const parsed = parsePositiveNumber(amount);
+    const amountMl = parsed !== null ? Math.round(parsed) : 0;
+    if (amountMl < 1) {
       setError(t("today.customInvalid"));
       return;
     }

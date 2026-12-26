@@ -4,24 +4,21 @@ import {
   AQUARIUM_COMPANIONS,
   AQUARIUM_ZONES,
   computeAquariumStats,
+  computeNextCompanionProgress,
   MAX_EQUIPPED_COMPANIONS,
 } from "../aquarium";
 import { ZoneAccentIcon } from "../components/AquariumIllustrations";
 import AquariumStage from "../components/AquariumStage";
-import type { CatMood } from "../components/BrandIllustrations";
+import { getCatMood } from "../domain/hydration";
 import { useI18n, type TranslationKey } from "../i18n";
 import type { AppAction, AppState } from "../types";
+import { assetUrl } from "../utils/asset";
 
 type AquariumViewProps = {
   state: AppState;
   dispatch: Dispatch<AppAction>;
   now?: Date;
 };
-
-function assetUrl(relativePath: string): string {
-  const base = import.meta.env.BASE_URL || "/";
-  return `${base.endsWith("/") ? base : `${base}/`}${relativePath}`;
-}
 
 function formatLiters(ml: number): string {
   const liters = ml / 1000;
@@ -57,42 +54,14 @@ export default function AquariumView({
   const todayPercentage = Math.round((todayTotal / dailyGoal) * 100);
   const todayRemaining = Math.max(dailyGoal - todayTotal, 0);
 
-  const mood: CatMood =
-    todayPercentage >= 100
-      ? "celebrating"
-      : todayPercentage >= 50
-        ? "happy"
-        : todayPercentage > 0
-          ? "sipping"
-          : "thirsty";
+  const mood = getCatMood(todayPercentage);
 
   const activeZoneName = t(
     `aquarium.zone.${stats.activeZone}.name` as TranslationKey,
   );
   const equippedIds = state.aquarium.equippedCompanionIds;
   const isSlotsFull = equippedIds.length >= MAX_EQUIPPED_COMPANIONS;
-
-  const previousThreshold = stats.nextCompanion
-    ? AQUARIUM_COMPANIONS.slice(
-        0,
-        AQUARIUM_COMPANIONS.findIndex(
-          (companion) => companion.id === stats.nextCompanion?.id,
-        ),
-      ).pop()?.requiredDays ?? 0
-    : 30;
-  const nextProgressRatio = stats.nextCompanion
-    ? Math.max(
-        0,
-        Math.min(
-          100,
-          Math.round(
-            ((stats.completedDays - previousThreshold) /
-              Math.max(stats.nextCompanion.requiredDays - previousThreshold, 1)) *
-              100,
-          ),
-        ),
-      )
-    : 100;
+  const nextProgressRatio = computeNextCompanionProgress(stats);
 
   return (
     <div className="view-shell aquarium-view">

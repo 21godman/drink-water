@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { prefersReducedMotion } from "../utils/platform";
 
 function shouldSkipAnimation(): boolean {
   if (typeof window === "undefined") return true;
   if (typeof requestAnimationFrame === "undefined") return true;
   if (import.meta.env.MODE === "test") return true;
-  return (
-    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true
-  );
+  return prefersReducedMotion();
 }
 
 /**

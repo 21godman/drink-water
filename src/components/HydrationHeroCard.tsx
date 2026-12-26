@@ -1,8 +1,10 @@
 import type { CSSProperties } from "react";
 import { useCountUp } from "../hooks/useCountUp";
+import type { TimeOfDay } from "../types";
+import { assetUrl } from "../utils/asset";
 import { CAT_MOOD_IMAGE, type CatMood } from "./BrandIllustrations";
 
-export type TimeOfDay = "morning" | "afternoon" | "evening";
+export type { TimeOfDay };
 
 type HydrationHeroCardProps = {
   total: number;
@@ -18,11 +20,6 @@ type HydrationHeroCardProps = {
   remainingLabel: string;
   progressAria: string;
 };
-
-function assetUrl(relativePath: string): string {
-  const base = import.meta.env.BASE_URL || "/";
-  return `${base.endsWith("/") ? base : `${base}/`}${relativePath}`;
-}
 
 const WAVE_PATH =
   "M0,18 C120,2 240,34 360,18 C480,2 600,34 720,18 C840,2 960,34 1080,18 C1200,2 1320,34 1440,18 L1440,36 L0,36 Z";

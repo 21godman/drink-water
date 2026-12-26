@@ -4,7 +4,7 @@
 
 ## 功能範圍
 
-- 手機優先的首次設定、今日、水族箱、七日歷史與設定介面（模組化拆分為 `src/views/`、`src/components/`、`src/hooks/`、`src/i18n/`、`src/styles/`）。
+- 手機優先的首次設定、今日、水族箱、七日歷史與設定介面，採五層分離結構：`src/views/` 與 `src/components/`（含 `reminders/`、`settings/`）、狀態協調 Hooks（`src/usePersistentAppState.ts`、`src/useCloudReminders.ts`、`src/usePwaStatus.ts`、`src/hooks/`）、資料與外部服務層（`src/storage/`、`src/cloud/`）、純業務領域層（`src/aquarium/`、`src/domain/`、`src/appState.ts`）以及共用 Helper 層（`src/utils/`、`src/i18n/`、`src/styles/`）。原核心入口檔（`aquarium.ts`、`indexedDb.ts`、`CloudReminderCard.tsx`）皆保留完整 re-export 維持零破壞相容。
 - `UserProfile`、`Container`、`DrinkRecord`、`ReminderSettings` 與 `AquariumState` 核心型別。
 - 集中式 reducer 與 IndexedDB 原子操作持久化，支援多分頁共同記錄。
 - 啟動 hydration、操作佇列、分頁同步、格式驗證、保存失敗重試與清除資料流程。
@@ -25,7 +25,7 @@
 不包含：
 
 - 帳號、跨裝置同步、資料匯出或備份。
-- Supabase（migration 與 Edge Functions）的自動部署。
+- Supabase 資料庫 migration 的自動套用（Edge Functions 已於 `.github/workflows/deploy-supabase-functions.yml` 在驗證所有 migration 已套用後自動部署）。
 - 依每日飲水進度判斷的智慧提醒。
 
 ## 本機資料流
@@ -67,10 +67,10 @@ IndexedDB version 3 沿用原本的 object store。載入舊快照時，如果�
 
 ## PWA 資源與更新流程
 
-1. Production build 產生 Manifest、Service Worker 與帶版本的靜態資源清單；開發模式不註冊 Service Worker。
-2. 首次線上開啟後，Service Worker 預先快取 App shell、樣式與圖示，之後可離線重新載入前端入口。字型隨 App 一起發布，不連線到 Google；只有用過的字型檔會存進 Cache Storage 的 `fonts`。正式 build 會在 `index.html` 加入 CSP（`contentSecurityPolicy.ts`），只允許自己的檔案、Cloudflare Turnstile 與設定的 Supabase；新增外部來源時要同步更新。
+1. Production build 產生 Manifest、Service Worker 與帶版本的靜態資源清單；開發模式不註冊 Service Worker。Vite 建置透過 `manualChunks` 將 `vendor-react` 與 `vendor-supabase` 從主程式拆離以提升更新時的快取複用率，所有 JS chunk 皆納入 Workbox 預快取以確保離線切換分頁完全可用。
+2. 首次線上開啟後，Service Worker 預先快取 App shell、所有 JS chunks、樣式與圖示，之後可離線重新載入前端入口。字型隨 App 一起發布，不連線到 Google；只有用過的字型檔會存進 Cache Storage 的 `fonts`。正式 build 會在 `index.html` 加入 CSP（`contentSecurityPolicy.ts`），只允許自己的檔案、Cloudflare Turnstile 與設定的 Supabase；新增外部來源時要同步更新。
 3. 喝水資料仍只由 IndexedDB 管理，不會寫入 Cache Storage，也不會使用 localStorage 備份。
-4. localStorage 只保存「已關閉主動安裝提示」與待雲端清理時間；後者不包含 JWT、Push endpoint 或喝水資料，Supabase session 仍由 Auth SDK 自己管理。
+4. localStorage 透過 `src/utils/storage.ts` 統一安全讀寫防呆，只保存語系快取（`drink-water:language`）、已關閉主動安裝提示（`drink-water:pwa-install-prompt-dismissed`）、待雲端清理時間（`drink-water:pending-cloud-cleanup`）與儲存世代標記（`drink-water:storage-epoch`）；不包含 JWT、Push endpoint 或喝水資料，Supabase session 仍由 Auth SDK 自己管理。
 5. 新 Service Worker 下載完成後會先等待，並跳出更新彈窗（`src/components/UpdateDialog.tsx`）。彈窗無法關閉，按「更新」才會啟用新版本、重新載入頁面並繼續使用。若 App 的所有視窗都已關閉，瀏覽器會在下次開啟時直接使用新版本，不再詢問。
 6. 全域狀態提示依序處理 IndexedDB 保存錯誤、離線與安裝，避免多個訊息同時競爭畫面。有變更尚未保存時不顯示更新彈窗，因為重新載入會遺失該變更。
 

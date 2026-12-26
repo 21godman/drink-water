@@ -5,6 +5,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
+import { prefersReducedMotion } from "../utils/platform";
 
 type BottomSheetProps = {
   onClose: () => void;
@@ -76,10 +77,7 @@ export default function BottomSheet({
 
   function startAnimatedClose() {
     if (isClosing) return;
-    const prefersReducedMotion =
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReducedMotion) {
+    if (prefersReducedMotion()) {
       onCloseRef.current();
       return;
     }

@@ -8,6 +8,7 @@ import {
 import BottomSheet from "../components/BottomSheet";
 import { useI18n } from "../i18n";
 import type { AppAction, DrinkRecord } from "../types";
+import { parsePositiveNumber } from "../utils/validation";
 
 type EditProps = {
   mode?: "edit";
@@ -57,13 +58,9 @@ export default function RecordDialog(props: RecordDialogProps) {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const parsedAmount = Number(amount);
+    const parsedAmount = parsePositiveNumber(amount);
     const parsedDate = new Date(consumedAt);
-    if (
-      !Number.isFinite(parsedAmount) ||
-      parsedAmount <= 0 ||
-      Number.isNaN(parsedDate.getTime())
-    ) {
+    if (parsedAmount === null || Number.isNaN(parsedDate.getTime())) {
       setError(t("today.invalidRecord"));
       return;
     }

@@ -1,4 +1,12 @@
 import type { ReminderSettings } from "./types";
+import { getDeviceTimeZone } from "./utils/platform";
+import {
+  safeStorageGet,
+  safeStorageRemove,
+  safeStorageSet,
+} from "./utils/storage";
+
+export { getDeviceTimeZone };
 
 const PENDING_CLOUD_CLEANUP_KEY = "drink-water:pending-cloud-cleanup";
 
@@ -11,14 +19,6 @@ export function isCompleteInviteCode(value: string): boolean {
   return /^[0-9A-F]{4}(?:-[0-9A-F]{4}){4}$/.test(
     normalizeInviteCode(value),
   );
-}
-
-export function getDeviceTimeZone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-  } catch {
-    return "UTC";
-  }
 }
 
 export function reminderSettingsPayload(settings: ReminderSettings) {
@@ -105,23 +105,15 @@ export function currentNotificationPermission():
 }
 
 export function hasPendingCloudCleanup(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    window.localStorage.getItem(PENDING_CLOUD_CLEANUP_KEY) !== null
-  );
+  return safeStorageGet(PENDING_CLOUD_CLEANUP_KEY) !== null;
 }
 
 export function scheduleCloudCleanup(): boolean {
   const alreadyPending = hasPendingCloudCleanup();
-  window.localStorage.setItem(
-    PENDING_CLOUD_CLEANUP_KEY,
-    new Date().toISOString(),
-  );
+  safeStorageSet(PENDING_CLOUD_CLEANUP_KEY, new Date().toISOString());
   return !alreadyPending;
 }
 
 export function clearPendingCloudCleanup(): void {
-  if (typeof window !== "undefined") {
-    window.localStorage.removeItem(PENDING_CLOUD_CLEANUP_KEY);
-  }
+  safeStorageRemove(PENDING_CLOUD_CLEANUP_KEY);
 }

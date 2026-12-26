@@ -1,11 +1,8 @@
 import { useId } from "react";
+import type { CatMood } from "../types";
+import { assetUrl } from "../utils/asset";
 
-export type CatMood =
-  | "thirsty"
-  | "sipping"
-  | "happy"
-  | "drinking"
-  | "celebrating";
+export type { CatMood };
 
 const INK = "#4A3F38";
 const WATER_LIGHT = "#DDF2FA";
@@ -13,11 +10,6 @@ const WATER_MID = "#74C6E2";
 const WATER_DEEP = "#3495BC";
 const APRICOT = "#E59965";
 const CREAM = "#FFF8EC";
-
-function assetUrl(relativePath: string): string {
-  const base = import.meta.env.BASE_URL || "/";
-  return `${base.endsWith("/") ? base : `${base}/`}${relativePath}`;
-}
 
 /**
  * 對應 public/art/ 中的 6 張獨立、真正透明去背鯊魚貓插畫（貓福珊迪風格）。

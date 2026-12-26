@@ -85,3 +85,12 @@ export type AppAction =
   | { type: "reset" };
 
 export type AppView = "today" | "aquarium" | "history" | "settings";
+
+export type CatMood =
+  | "thirsty"
+  | "sipping"
+  | "happy"
+  | "drinking"
+  | "celebrating";
+
+export type TimeOfDay = "morning" | "afternoon" | "evening";

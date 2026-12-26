@@ -12,6 +12,23 @@ export default defineConfig({
   build: {
     // Keep every font a separate file, so font-src does not need "data:".
     assetsInlineLimit: (file) => (file.endsWith(".woff2") ? false : undefined),
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return;
+          if (
+            id.includes("/node_modules/react/") ||
+            id.includes("/node_modules/react-dom/") ||
+            id.includes("/node_modules/scheduler/")
+          ) {
+            return "vendor-react";
+          }
+          if (id.includes("/node_modules/@supabase/")) {
+            return "vendor-supabase";
+          }
+        },
+      },
+    },
   },
   plugins: [
     react(),

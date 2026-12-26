@@ -7,7 +7,7 @@ import {
 } from "react";
 import {
   computeAquariumStats,
-  syncAquariumForDates,
+  findNewlyUnlockedCompanion,
 } from "../aquarium";
 import {
   createId,
@@ -19,15 +19,13 @@ import {
   CatDropLogo,
   EmptyStateCat,
   RecordDropIcon,
-  type CatMood,
 } from "../components/BrandIllustrations";
 import CustomDrinkSheet from "../components/CustomDrinkSheet";
-import HydrationHeroCard, {
-  type TimeOfDay,
-} from "../components/HydrationHeroCard";
+import HydrationHeroCard from "../components/HydrationHeroCard";
 import QuickAddGrid from "../components/QuickAddGrid";
 import RecordDialog from "../components/RecordDialog";
 import UndoToast from "../components/UndoToast";
+import { getCatMood, getTimeOfDay } from "../domain/hydration";
 import { useI18n, type TranslationKey } from "../i18n";
 import type { AppAction, AppState, DrinkRecord } from "../types";
 
@@ -37,13 +35,6 @@ type TodayViewProps = {
   now?: Date;
   onOpenAquarium?: () => void;
 };
-
-function getTimeOfDay(date: Date): TimeOfDay {
-  const hour = date.getHours();
-  if (hour < 12) return "morning";
-  if (hour < 18) return "afternoon";
-  return "evening";
-}
 
 export default function TodayView({
   state,
@@ -137,15 +128,7 @@ export default function TodayView({
         ? "today.greetingAfternoon"
         : "today.greetingEvening";
 
-  const mood: CatMood = justDrank
-    ? "drinking"
-    : percentage >= 100
-      ? "celebrating"
-      : percentage >= 50
-        ? "happy"
-        : percentage > 0
-          ? "sipping"
-          : "thirsty";
+  const mood = getCatMood(percentage, justDrank);
 
   const speechKey =
     mood === "drinking"
@@ -176,16 +159,12 @@ export default function TodayView({
       goalMlAtTime: dailyGoal,
     };
 
-    const beforeStats = computeAquariumStats(state.aquarium, now);
-    const nextAquarium = syncAquariumForDates(
+    const newlyUnlocked = findNewlyUnlockedCompanion(
       state.aquarium,
-      [...state.records, newRecord],
+      state.records,
       state.profile,
-      [localDateKey(new Date(newRecord.consumedAt))],
-    );
-    const afterStats = computeAquariumStats(nextAquarium, now);
-    const newlyUnlocked = afterStats.unlockedCompanions.find(
-      (companion) => !beforeStats.unlockedCompanionIds.has(companion.id),
+      newRecord,
+      now,
     );
 
     dispatch({

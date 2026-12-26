@@ -6,6 +6,7 @@ import {
 } from "../components/BrandIllustrations";
 import { useI18n } from "../i18n";
 import type { Container, UserProfile } from "../types";
+import { parsePositiveNumber } from "../utils/validation";
 
 type OnboardingProps = {
   cloudCleanupPending: boolean;
@@ -18,11 +19,6 @@ const CONTAINER_PRESETS = [
   { key: "onboarding.presetTumbler", volumeMl: 500 },
   { key: "onboarding.presetBottle", volumeMl: 600 },
 ] as const;
-
-function readPositiveNumber(value: string): number | null {
-  const number = Number(value);
-  return Number.isFinite(number) && number > 0 ? number : null;
-}
 
 export default function OnboardingView({
   cloudCleanupPending,
@@ -37,10 +33,10 @@ export default function OnboardingView({
   const [containerVolume, setContainerVolume] = useState("");
   const [showErrors, setShowErrors] = useState(false);
 
-  const parsedHeight = readPositiveNumber(height);
-  const parsedWeight = readPositiveNumber(weight);
-  const parsedCustomGoal = readPositiveNumber(customGoal);
-  const parsedContainerVolume = readPositiveNumber(containerVolume);
+  const parsedHeight = parsePositiveNumber(height);
+  const parsedWeight = parsePositiveNumber(weight);
+  const parsedCustomGoal = parsePositiveNumber(customGoal);
+  const parsedContainerVolume = parsePositiveNumber(containerVolume);
   const formulaGoal = useMemo(() => {
     if (!parsedHeight || !parsedWeight) return null;
     return getDailyGoal({

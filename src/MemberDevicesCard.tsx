@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { InviteDeviceIcon } from "./CatIllustrations";
 import type { CloudReminders, MemberDevice } from "./cloudTypes";
+import { InviteDeviceIcon } from "./components/BrandIllustrations";
 import { useI18n } from "./i18n";
+import { getErrorMessage } from "./utils/platform";
 
 function deviceName(pushHost: string | null): string | null {
   if (!pushHost) return null;
@@ -45,9 +46,7 @@ export default function MemberDevicesCard({
     try {
       setMessage(await operation());
     } catch (error) {
-      setMessage(
-        error instanceof Error ? error.message : t("cloud.operationFailed"),
-      );
+      setMessage(getErrorMessage(error, t("cloud.operationFailed")));
       setMessageIsError(true);
     } finally {
       setConfirmingId(null);

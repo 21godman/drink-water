@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { getCompanionById, getZoneById } from "../aquarium";
 import { useI18n, type TranslationKey } from "../i18n";
 import type { AquariumZoneId } from "../types";
+import { assetUrl } from "../utils/asset";
 import { CAT_MOOD_IMAGE, type CatMood } from "./BrandIllustrations";
 
 type AquariumStageProps = {
@@ -15,11 +16,6 @@ type BubbleMessage = {
   speaker: "shark" | string;
   text: string;
 };
-
-function assetUrl(relativePath: string): string {
-  const base = import.meta.env.BASE_URL || "/";
-  return `${base.endsWith("/") ? base : `${base}/`}${relativePath}`;
-}
 
 export default function AquariumStage({
   activeZone,
